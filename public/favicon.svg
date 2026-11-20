@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <g fill="#a8461a">
+    <rect x="14" y="2" width="6" height="10" rx="1.5"/><rect x="29" y="2" width="6" height="10" rx="1.5"/><rect x="44" y="2" width="6" height="10" rx="1.5"/>
+    <rect x="14" y="52" width="6" height="10" rx="1.5"/><rect x="29" y="52" width="6" height="10" rx="1.5"/><rect x="44" y="52" width="6" height="10" rx="1.5"/>
+  </g>
+  <rect x="4" y="10" width="56" height="44" rx="6" fill="#17191b"/>
+  <circle cx="13" cy="19" r="3" fill="#f5f3ec" opacity=".5"/>
+  <text x="33" y="41" text-anchor="middle" font-family="Consolas, Menlo, monospace" font-weight="700" font-size="20" fill="#f5f3ec">JPF</text>
+</svg>

@@ -1,0 +1,36 @@
+---
+/* Shown when a project has no cover image yet: a schematic-style sketch with "Photo coming soon". */
+interface Props {
+  title: string;
+  class?: string;
+}
+const { title, class: cls = '' } = Astro.props;
+const pid = `ph-${Math.random().toString(36).slice(2, 8)}`;
+---
+
+<div
+  role="img"
+  aria-label={`${title} — photo coming soon`}
+  class:list={['relative grid place-items-center overflow-hidden bg-surface-2', cls]}
+  data-placeholder
+>
+  <svg viewBox="0 0 320 180" class="absolute inset-0 size-full text-line" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <defs>
+      <pattern id={pid} width="16" height="16" patternUnits="userSpaceOnUse">
+        <path d="M16 0H0V16" fill="none" stroke="currentColor" stroke-width="0.6"></path>
+      </pattern>
+    </defs>
+    <rect width="320" height="180" fill={`url(#${pid})`}></rect>
+    <g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M20 120H80l8-14 12 28 12-28 12 28 12-28 8 14h40"></path>
+      <path d="M184 120v-30h20M204 78v24M212 78v24M212 90h28v30h60"></path>
+      <circle cx="20" cy="120" r="3"></circle>
+      <circle cx="300" cy="120" r="3"></circle>
+      <path d="M240 120v18M232 138h16M235 143h10M238 148h4"></path>
+    </g>
+  </svg>
+  <span
+    class="relative rounded border border-line bg-surface/90 px-2.5 py-1 font-mono text-[11px] tracking-widest text-muted uppercase"
+    >Photo coming soon</span
+  >
+</div>

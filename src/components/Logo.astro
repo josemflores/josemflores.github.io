@@ -1,0 +1,27 @@
+---
+/* "JPF" drawn as a DIP-8 IC package. Decorative; the link around it carries the label. */
+interface Props {
+  class?: string;
+}
+const { class: cls = 'h-8 w-auto' } = Astro.props;
+const pins = [0, 1, 2, 3];
+---
+
+<svg viewBox="0 0 64 40" class={cls} aria-hidden="true" focusable="false">
+  {
+    pins.map((i) => (
+      <g class="fill-muted">
+        <rect x={12 + i * 12} y="1" width="4" height="6" rx="1" />
+        <rect x={12 + i * 12} y="33" width="4" height="6" rx="1" />
+      </g>
+    ))
+  }
+  <rect x="4" y="6" width="56" height="28" rx="3" class="fill-ink" />
+  <circle cx="10" cy="12" r="2" class="fill-bg opacity-60" />
+  <text
+    x="34"
+    y="25"
+    text-anchor="middle"
+    class="fill-bg font-mono text-[13px] font-bold tracking-wider">JPF</text
+  >
+</svg>

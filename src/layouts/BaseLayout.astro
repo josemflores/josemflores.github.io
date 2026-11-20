@@ -1,0 +1,96 @@
+---
+import '@fontsource-variable/ibm-plex-sans';
+import '@fontsource-variable/jetbrains-mono';
+import '../styles/global.css';
+import plexLatin from '@fontsource-variable/ibm-plex-sans/files/ibm-plex-sans-latin-wght-normal.woff2?url';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import { SITE } from '../data/site';
+
+interface Props {
+  title?: string;
+  /** Use this exact <title> (also the default filename when saving as PDF). */
+  rawTitle?: string;
+  description?: string;
+  /** Absolute or root-relative path to a 1200×630 image. */
+  ogImage?: string;
+  /** Hide site chrome (used by the print-optimized /portfolio page). */
+  bare?: boolean;
+  class?: string;
+}
+
+const {
+  title,
+  rawTitle,
+  description = SITE.description,
+  ogImage = '/og.png',
+  bare = false,
+  class: mainClass = 'mx-auto w-full max-w-6xl px-4 sm:px-6',
+} = Astro.props;
+
+const fullTitle = rawTitle ?? (title ? `${title} · ${SITE.name}` : SITE.title);
+const canonical = new URL(Astro.url.pathname, Astro.site);
+const ogUrl = new URL(ogImage, Astro.site);
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <meta name="author" content={SITE.name} />
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="sitemap" href="/sitemap-index.xml" />
+    <link rel="preload" href={plexLatin} as="font" type="font/woff2" crossorigin />
+    <meta name="theme-color" content="#f5f3ec" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0c0f11" media="(prefers-color-scheme: dark)" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={SITE.name} />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={ogUrl} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={fullTitle} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogUrl} />
+
+    <!-- Set theme before first paint to avoid a flash. -->
+    <script is:inline>
+      (() => {
+        const d = document.documentElement;
+        d.classList.add('js');
+        let t = null;
+        try {
+          t = localStorage.getItem('theme');
+        } catch {}
+        if (t !== 'light' && t !== 'dark') {
+          t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        }
+        d.dataset.theme = t;
+      })();
+    </script>
+  </head>
+  <body class="min-h-dvh font-sans text-ink antialiased">
+    <a
+      href="#main"
+      class="sr-only z-50 rounded bg-accent px-3 py-2 font-mono text-sm text-on-accent focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
+      >Skip to content</a
+    >
+    {!bare && <Header />}
+    <main id="main" class={mainClass}>
+      <slot />
+    </main>
+    {!bare && <Footer />}
+
+    <script>
+      import '../scripts/site';
+    </script>
+  </body>
+</html>

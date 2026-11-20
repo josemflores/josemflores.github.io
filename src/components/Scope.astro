@@ -1,0 +1,365 @@
+---
+/*
+  Interactive "oscilloscope" for the hero. Three channels tie back to real projects:
+  FUZZ (Fuzz Face clipping), UART (type a character, see its 8N1 frame), 3V3 (regulator rail).
+  Traces are simulated for illustration — they are labeled as such.
+*/
+const cols = Array.from({ length: 11 }, (_, i) => i * 50);
+const rows = Array.from({ length: 9 }, (_, i) => i * 40);
+const ticksX = Array.from({ length: 51 }, (_, i) => i * 10);
+const ticksY = Array.from({ length: 41 }, (_, i) => i * 8);
+
+const channels = [
+  { id: 'fuzz', label: 'FUZZ', href: '/projects/fuzz-face-pedal' },
+  { id: 'uart', label: 'UART', href: '/projects/uart-transceiver' },
+  { id: 'rail', label: '3V3', href: '/projects/breadboard-power-supply' },
+];
+---
+
+<figure
+  data-scope
+  class="relative overflow-hidden rounded-2xl border border-black/40 bg-scope-bg p-3 text-scope-ink shadow-2xl shadow-black/30 ring-1 ring-white/5 sm:p-4 print:hidden"
+  aria-label="Interactive oscilloscope with simulated traces from three projects"
+>
+  <!-- top bar -->
+  <div class="flex flex-wrap items-center justify-between gap-2 px-1 pb-3 font-mono text-[11px] tracking-wider">
+    <div class="flex items-center gap-2 text-scope-ink/80">
+      <span class="size-2 rounded-full bg-scope-ink shadow-[0_0_8px] shadow-scope-ink" aria-hidden="true"></span>
+      <span>RUN</span>
+      <span class="text-white/55">|</span>
+      <span data-readout="trig">TRIG ↑ CH1</span>
+    </div>
+    <div role="group" aria-label="Select channel" class="flex gap-1">
+      {
+        channels.map((c, i) => (
+          <button
+            type="button"
+            data-channel={c.id}
+            aria-pressed={i === 0 ? 'true' : 'false'}
+            class="rounded border border-white/15 px-2 py-1 text-white/60 transition hover:border-scope-ink/60 hover:text-scope-ink aria-pressed:border-scope-ink aria-pressed:bg-scope-ink/15 aria-pressed:text-scope-ink"
+          >
+            {c.label}
+          </button>
+        ))
+      }
+    </div>
+  </div>
+
+  <!-- screen -->
+  <div class="relative overflow-hidden rounded-lg border border-white/10 bg-black/40">
+    <svg viewBox="0 0 500 320" class="block h-auto w-full" role="img" aria-labelledby="scope-desc">
+      <desc id="scope-desc" data-readout="desc">Simulated Fuzz Face output: asymmetric soft clipping of a sine input.</desc>
+      <defs>
+        <filter id="scope-glow" x="-10%" y="-10%" width="120%" height="120%">
+          <feGaussianBlur stdDeviation="2.2" result="b"></feGaussianBlur>
+          <feMerge><feMergeNode in="b"></feMergeNode><feMergeNode in="SourceGraphic"></feMergeNode></feMerge>
+        </filter>
+      </defs>
+      <g class="stroke-scope-grid" stroke-width="1">
+        {cols.map((x) => <line x1={x} y1="0" x2={x} y2="320" />)}
+        {rows.map((y) => <line x1="0" y1={y} x2="500" y2={y} />)}
+        {ticksX.map((x) => <line x1={x} y1="156" x2={x} y2="164" />)}
+        {ticksY.map((y) => <line x1="246" y1={y} x2="254" y2={y} />)}
+      </g>
+      <path data-trace="ref" d="" fill="none" class="stroke-white/25" stroke-width="1.2" stroke-dasharray="3 4"></path>
+      <path
+        data-trace="main"
+        d=""
+        fill="none"
+        class="stroke-scope-ink"
+        stroke-width="2"
+        stroke-linejoin="round"
+        filter="url(#scope-glow)"></path>
+      <g data-bits class="fill-scope-ink/80 font-mono text-[11px]"></g>
+      <line data-cursor x1="0" y1="0" x2="0" y2="320" class="stroke-scope-ink/30" stroke-width="1"></line>
+    </svg>
+    <span class="pointer-events-none absolute top-2 left-2 font-mono text-[10px] text-white/60">CH1</span>
+    <span
+      class="pointer-events-none absolute right-2 bottom-2 font-mono text-[10px] text-white/55"
+      data-readout="sim">SIMULATED · ILLUSTRATIVE</span
+    >
+  </div>
+
+  <!-- readouts -->
+  <dl class="mt-3 grid grid-cols-2 gap-x-4 gap-y-1 px-1 font-mono text-[11px] sm:grid-cols-4">
+    <div><dt class="text-white/60">V/div</dt><dd data-readout="vdiv">1.00 V</dd></div>
+    <div><dt class="text-white/60">t/div</dt><dd data-readout="tdiv">1.00 ms</dd></div>
+    <div><dt class="text-white/60" data-readout="m1l">Vpp</dt><dd data-readout="m1">—</dd></div>
+    <div><dt class="text-white/60" data-readout="m2l">Freq</dt><dd data-readout="m2">—</dd></div>
+  </dl>
+
+  <!-- channel caption + UART input -->
+  <figcaption
+    class="mt-3 flex flex-col gap-2 border-t border-white/10 px-1 pt-3 text-xs leading-relaxed text-white/70 sm:flex-row sm:items-center sm:justify-between"
+  >
+    <span data-readout="caption">Fuzz Face output — asymmetric clipping from a two-transistor PNP stage.</span>
+    <span class="flex shrink-0 items-center gap-2">
+      <label data-uart-only class="hidden items-center gap-2 font-mono text-[11px] text-white/60">
+        TX char
+        <input
+          data-uart-input
+          type="text"
+          maxlength="1"
+          value="J"
+          autocomplete="off"
+          spellcheck="false"
+          class="w-9 rounded border border-white/20 bg-black/40 px-1 py-0.5 text-center text-scope-ink focus:border-scope-ink focus:outline-none"
+        />
+      </label>
+      <a
+        data-readout="link"
+        href={channels[0].href}
+        class="font-mono text-[11px] whitespace-nowrap text-scope-ink underline decoration-scope-ink/40 underline-offset-4 hover:decoration-scope-ink"
+        >View project →</a
+      >
+    </span>
+  </figcaption>
+</figure>
+
+<script>
+  type ChannelId = 'fuzz' | 'uart' | 'rail';
+
+  const W = 500;
+  const H = 320;
+  const DIV_X = 50;
+  const DIV_Y = 40;
+  const MID = H / 2;
+
+  const fmtV = (v: number) => (v < 1 ? `${Math.round(v * 1000)} mV` : `${v.toFixed(2)} V`);
+  const fmtT = (s: number) => (s < 1e-3 ? `${Math.round(s * 1e6)} µs` : `${(s * 1e3).toFixed(2)} ms`);
+
+  function initScope(root: HTMLElement) {
+    const main = root.querySelector<SVGPathElement>('[data-trace="main"]')!;
+    const ref = root.querySelector<SVGPathElement>('[data-trace="ref"]')!;
+    const bits = root.querySelector<SVGGElement>('[data-bits]')!;
+    const cursor = root.querySelector<SVGLineElement>('[data-cursor]')!;
+    const out = (k: string) => root.querySelector<HTMLElement>(`[data-readout="${k}"]`)!;
+    const uartLabel = root.querySelector<HTMLElement>('[data-uart-only]')!;
+    const uartInput = root.querySelector<HTMLInputElement>('[data-uart-input]')!;
+    const buttons = [...root.querySelectorAll<HTMLButtonElement>('[data-channel]')];
+
+    const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let channel: ChannelId = 'fuzz';
+    let visible = true;
+    let raf = 0;
+    let last = 0;
+    let t0 = performance.now();
+
+    const noise = (amp: number) => (Math.random() - 0.5) * 2 * amp;
+    const yOf = (v: number, vdiv: number, offset = 0) => MID - ((v - offset) / vdiv) * DIV_Y;
+
+    // ---------- FUZZ: asymmetric soft clip, AC-coupled ----------
+    const FUZZ = { vdiv: 1, tdiv: 1e-3, f: 330 };
+    const clip = (s: number) => 1.6 * (Math.tanh(2.2 * s + 0.6) - Math.tanh(0.6));
+    const fuzzDC = (() => {
+      let acc = 0;
+      for (let i = 0; i < 1000; i++) acc += clip(1.2 * Math.sin((2 * Math.PI * i) / 1000));
+      return acc / 1000;
+    })();
+
+    function drawFuzz(time: number) {
+      const phase = reduceMotion ? 0 : time * 0.0009;
+      let d = '';
+      let r = '';
+      let vmax = -Infinity;
+      let vmin = Infinity;
+      for (let x = 0; x <= W; x += 2) {
+        const t = (x / DIV_X) * FUZZ.tdiv;
+        const s = 1.2 * Math.sin(2 * Math.PI * FUZZ.f * t + phase);
+        const v = clip(s) - fuzzDC + noise(0.03);
+        vmax = Math.max(vmax, v);
+        vmin = Math.min(vmin, v);
+        d += `${x ? 'L' : 'M'}${x},${yOf(v, FUZZ.vdiv).toFixed(1)}`;
+        r += `${x ? 'L' : 'M'}${x},${yOf(s, FUZZ.vdiv).toFixed(1)}`;
+      }
+      main.setAttribute('d', d);
+      ref.setAttribute('d', r);
+      out('m1').textContent = `${(vmax - vmin).toFixed(2)} V`;
+      cursor.setAttribute('opacity', '0');
+    }
+
+    // ---------- UART: 8N1 frame of a typed character at 9600 baud ----------
+    const UART = { vdiv: 1, tdiv: 125e-6, baud: 9600, sweepMs: 1600, holdMs: 900 };
+    let frame: number[] = [];
+    let labels: string[] = [];
+
+    function buildFrame(ch: string) {
+      const code = (ch || 'J').charCodeAt(0) & 0xff;
+      const data = Array.from({ length: 8 }, (_, i) => (code >> i) & 1); // LSB first
+      frame = [1, 0, ...data, 1, 1];
+      labels = ['', 'S', ...data.map((_, i) => `D${i}`), 'P', ''];
+      const printable = code >= 32 && code < 127 ? `'${String.fromCharCode(code)}'` : '';
+      out('m1l').textContent = 'Byte';
+      out('m1').textContent = `0x${code.toString(16).toUpperCase().padStart(2, '0')} ${printable}`;
+      out('m2l').textContent = 'Bits (LSB→MSB)';
+      out('m2').textContent = data.join('');
+      // bit labels
+      const bitW = (1 / UART.baud / UART.tdiv) * DIV_X;
+      bits.replaceChildren(
+        ...labels.map((l, i) => {
+          const el = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+          el.setAttribute('x', ((i + 0.5) * bitW).toFixed(1));
+          el.setAttribute('y', '72');
+          el.setAttribute('text-anchor', 'middle');
+          el.textContent = l ? `${l}${l.startsWith('D') ? `=${frame[i]}` : ''}` : '';
+          return el;
+        }),
+      );
+    }
+
+    function drawUart(time: number) {
+      const bitW = (1 / UART.baud / UART.tdiv) * DIV_X; // px per bit
+      const cycle = UART.sweepMs + UART.holdMs;
+      const p = reduceMotion ? 1 : Math.min(1, ((time - t0) % cycle) / UART.sweepMs);
+      const xEnd = p * W;
+      const hi = 3.3;
+      let d = '';
+      let prev = frame[0];
+      for (let x = 0; x <= xEnd; x += 2) {
+        const bit = frame[Math.min(frame.length - 1, Math.floor(x / bitW))] ?? 1;
+        const v = (bit ? hi : 0) + noise(0.04);
+        const y = yOf(v, UART.vdiv, 1.65).toFixed(1);
+        if (x === 0) d = `M0,${y}`;
+        else if (bit !== prev) d += `L${x},${yOf(prev ? hi : 0, UART.vdiv, 1.65).toFixed(1)}L${x},${y}`;
+        else d += `L${x},${y}`;
+        prev = bit;
+      }
+      main.setAttribute('d', d);
+      ref.setAttribute('d', '');
+      cursor.setAttribute('x1', String(xEnd));
+      cursor.setAttribute('x2', String(xEnd));
+      cursor.setAttribute('opacity', p < 1 ? '1' : '0');
+    }
+
+    // ---------- 3V3 rail: AC-coupled ripple + load-step transient ----------
+    const RAIL = { vdiv: 0.05, tdiv: 2e-3, ripple: 120 };
+    function drawRail(time: number) {
+      const phase = reduceMotion ? 0 : time * 0.0004;
+      let d = '';
+      let vmax = -Infinity;
+      let vmin = Infinity;
+      for (let x = 0; x <= W; x += 2) {
+        const t = (x / DIV_X) * RAIL.tdiv;
+        let v = 0.006 * Math.sin(2 * Math.PI * RAIL.ripple * t + phase);
+        const tOn = 6e-3;
+        const tOff = 14e-3;
+        if (t >= tOn) {
+          const dt = t - tOn;
+          v += -0.065 * Math.exp(-dt / 3.5e-4) * Math.cos(2 * Math.PI * 2200 * dt);
+        }
+        if (t >= tOff) {
+          const dt = t - tOff;
+          v += 0.045 * Math.exp(-dt / 3.5e-4) * Math.cos(2 * Math.PI * 2200 * dt);
+        }
+        v += noise(0.0025);
+        vmax = Math.max(vmax, v);
+        vmin = Math.min(vmin, v);
+        d += `${x ? 'L' : 'M'}${x},${yOf(v, RAIL.vdiv).toFixed(1)}`;
+      }
+      main.setAttribute('d', d);
+      ref.setAttribute('d', `M0,${MID}L${W},${MID}`);
+      out('m1').textContent = fmtV(vmax - vmin);
+      cursor.setAttribute('opacity', '0');
+    }
+
+    const CHANNELS: Record<
+      ChannelId,
+      { draw: (t: number) => void; setup: () => void; href: string; caption: string; desc: string }
+    > = {
+      fuzz: {
+        draw: drawFuzz,
+        href: '/projects/fuzz-face-pedal',
+        caption: 'Fuzz Face output — asymmetric clipping from a two-transistor PNP stage. Dashed: clean input.',
+        desc: 'Simulated Fuzz Face output: asymmetric soft clipping of a sine input.',
+        setup() {
+          out('vdiv').textContent = fmtV(FUZZ.vdiv);
+          out('tdiv').textContent = fmtT(FUZZ.tdiv);
+          out('m1l').textContent = 'Vpp';
+          out('m2l').textContent = 'Freq';
+          out('m2').textContent = `${FUZZ.f} Hz`;
+          out('trig').textContent = 'TRIG ↑ CH1';
+          bits.replaceChildren();
+        },
+      },
+      uart: {
+        draw: drawUart,
+        href: '/projects/uart-transceiver',
+        caption: 'UART TX line, 8N1 at 9600 baud: start bit, 8 data bits LSB-first, stop bit. Type a character.',
+        desc: 'Simulated UART frame at 9600 baud for the typed character.',
+        setup() {
+          out('vdiv').textContent = fmtV(UART.vdiv);
+          out('tdiv').textContent = fmtT(UART.tdiv);
+          out('trig').textContent = 'TRIG ↓ START';
+          buildFrame(uartInput.value);
+          t0 = performance.now();
+        },
+      },
+      rail: {
+        draw: drawRail,
+        href: '/projects/breadboard-power-supply',
+        caption: '3.3 V rail, AC-coupled: ripple plus the dip and recovery when a load steps on and off.',
+        desc: 'Simulated 3.3 volt regulator output, AC coupled, showing a load-step transient.',
+        setup() {
+          out('vdiv').textContent = `${fmtV(RAIL.vdiv)} AC`;
+          out('tdiv').textContent = fmtT(RAIL.tdiv);
+          out('m1l').textContent = 'Vpp (AC)';
+          out('m2l').textContent = 'DC level';
+          out('m2').textContent = '3.30 V';
+          out('trig').textContent = 'TRIG ↓ LOAD';
+          bits.replaceChildren();
+        },
+      },
+    };
+
+    function select(id: ChannelId) {
+      channel = id;
+      buttons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.channel === id)));
+      const c = CHANNELS[id];
+      uartLabel.classList.toggle('hidden', id !== 'uart');
+      uartLabel.classList.toggle('flex', id === 'uart');
+      out('caption').textContent = c.caption;
+      out('desc').textContent = c.desc;
+      out('link').setAttribute('href', c.href);
+      c.setup();
+      c.draw(performance.now());
+    }
+
+    function loop(now: number) {
+      raf = requestAnimationFrame(loop);
+      if (now - last < 33) return; // ~30 fps is plenty
+      last = now;
+      CHANNELS[channel].draw(now);
+    }
+
+    function start() {
+      if (reduceMotion || raf) return;
+      raf = requestAnimationFrame(loop);
+    }
+    function stop() {
+      cancelAnimationFrame(raf);
+      raf = 0;
+    }
+
+    buttons.forEach((b) => b.addEventListener('click', () => select(b.dataset.channel as ChannelId)));
+    uartInput.addEventListener('input', () => {
+      buildFrame(uartInput.value);
+      t0 = performance.now();
+      if (reduceMotion) drawUart(performance.now());
+    });
+    uartInput.addEventListener('focus', () => uartInput.select());
+
+    new IntersectionObserver(([e]) => {
+      visible = e.isIntersecting;
+      if (visible && !document.hidden) start();
+      else stop();
+    }).observe(root);
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) stop();
+      else if (visible) start();
+    });
+
+    select('fuzz');
+  }
+
+  document.querySelectorAll<HTMLElement>('[data-scope]').forEach(initScope);
+</script>

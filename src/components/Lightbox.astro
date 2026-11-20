@@ -1,0 +1,50 @@
+---
+/* Click any write-up image (or [data-zoomable]) to view it full-size. Esc or click to close. */
+---
+
+<dialog
+  class="lightbox m-auto max-h-[95dvh] max-w-[95vw] overflow-visible bg-transparent p-0 backdrop:bg-black/80"
+  aria-label="Image viewer"
+  data-lightbox
+>
+  <form method="dialog" class="contents">
+    <button
+      class="absolute -top-11 right-0 rounded-md border border-white/30 bg-black/60 px-3 py-1 font-mono text-xs text-white hover:border-white"
+      aria-label="Close image viewer">Close ✕</button
+    >
+  </form>
+  <img data-lightbox-img alt="" class="max-h-[88dvh] max-w-[95vw] rounded-lg bg-white object-contain shadow-2xl" />
+  <p data-lightbox-cap class="mt-2 text-center font-mono text-xs text-white/80"></p>
+</dialog>
+
+<script>
+  const dlg = document.querySelector<HTMLDialogElement>('[data-lightbox]');
+  const img = dlg?.querySelector<HTMLImageElement>('[data-lightbox-img]');
+  const cap = dlg?.querySelector<HTMLElement>('[data-lightbox-cap]');
+
+  if (dlg && img && cap) {
+    const targets = document.querySelectorAll<HTMLImageElement>('.prose-site img, img[data-zoomable]');
+    targets.forEach((el) => {
+      el.tabIndex = 0;
+      el.setAttribute('role', 'button');
+      el.setAttribute('aria-label', `View full size: ${el.alt}`);
+      const open = () => {
+        img.src = el.currentSrc || el.src;
+        img.alt = el.alt;
+        cap.textContent = el.alt;
+        dlg.showModal();
+      };
+      el.addEventListener('click', open);
+      el.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          open();
+        }
+      });
+    });
+    // Click on backdrop closes.
+    dlg.addEventListener('click', (e) => {
+      if (e.target === dlg || e.target === img) dlg.close();
+    });
+  }
+</script>

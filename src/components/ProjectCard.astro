@@ -1,0 +1,98 @@
+---
+import { Image } from 'astro:assets';
+import StatusBadge from './StatusBadge.astro';
+import Chip from './Chip.astro';
+import CoverPlaceholder from './CoverPlaceholder.astro';
+import { formatMonth, type Project } from '../lib/projects';
+
+interface Props {
+  project: Project;
+  partNo?: string;
+  /** Eager-load the first visible card images. */
+  eager?: boolean;
+  headingLevel?: 'h2' | 'h3';
+}
+
+const { project, partNo, eager = false, headingLevel: H = 'h3' } = Astro.props;
+const { title, summary, tools, status, award, cover, coverAlt, tags, date } = project.data;
+const href = `/projects/${project.id}`;
+---
+
+<article
+  data-reveal
+  data-project-card
+  data-tags={tags.join('|')}
+  class="group relative flex h-full flex-col overflow-hidden rounded-xl border border-line bg-surface transition duration-300 hover:-translate-y-1 hover:border-accent/70 hover:shadow-[0_18px_40px_-20px] hover:shadow-accent/40 focus-within:border-accent"
+>
+  <!-- copper corner traces that light up on hover -->
+  <span
+    aria-hidden="true"
+    class="pointer-events-none absolute top-2 left-2 z-10 size-5 border-t-2 border-l-2 border-accent opacity-0 transition duration-300 group-hover:opacity-100"
+  ></span>
+  <span
+    aria-hidden="true"
+    class="pointer-events-none absolute right-2 bottom-2 z-10 size-5 border-r-2 border-b-2 border-accent opacity-0 transition duration-300 group-hover:opacity-100"
+  ></span>
+
+  <div class="relative aspect-[16/9] overflow-hidden border-b border-line">
+    {
+      cover ? (
+        <Image
+          src={cover}
+          alt={coverAlt ?? `${title} cover image`}
+          widths={[400, 640, 800]}
+          sizes="(min-width: 1024px) 380px, (min-width: 640px) 50vw, 100vw"
+          loading={eager ? 'eager' : 'lazy'}
+          class="size-full object-cover transition duration-500 group-hover:scale-[1.03]"
+        />
+      ) : (
+        <CoverPlaceholder title={title} class="size-full" />
+      )
+    }
+    {
+      award && (
+        <p class="absolute top-3 -right-1 flex items-center gap-1.5 rounded-l-md bg-accent py-1 pr-3 pl-2.5 font-mono text-[11px] font-bold tracking-wide text-on-accent shadow-md">
+          <span aria-hidden="true">★</span>
+          {award}
+        </p>
+      )
+    }
+  </div>
+
+  <div class="flex flex-1 flex-col gap-3 p-5">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <p class="font-mono text-[11px] tracking-wider text-muted uppercase">
+        {partNo && <span class="text-accent">{partNo}</span>}
+        {partNo && <span aria-hidden="true"> · </span>}
+        <time datetime={date.toISOString()}>{formatMonth(date)}</time>
+      </p>
+      <StatusBadge status={status} />
+    </div>
+
+    <H class="text-lg leading-snug font-semibold text-balance">
+      <a href={href} class="after:absolute after:inset-0 focus-visible:outline-none">
+        {title}
+      </a>
+    </H>
+    <p class="text-sm leading-relaxed text-muted">{summary}</p>
+
+    <div class="mt-auto flex flex-col gap-3 pt-2">
+      {
+        tools.length > 0 && (
+          <ul class="flex flex-wrap gap-1.5" aria-label="Tools">
+            {tools.slice(0, 6).map((t) => (
+              <Chip>{t}</Chip>
+            ))}
+            {tools.length > 6 && <Chip>+{tools.length - 6}</Chip>}
+          </ul>
+        )
+      }
+      <p
+        class="flex items-center gap-1 font-mono text-xs text-accent opacity-80 transition-all group-hover:gap-2 group-hover:opacity-100 print:hidden"
+        aria-hidden="true"
+      >
+        Read the write-up <span>→</span>
+      </p>
+    </div>
+  </div>
+</article>

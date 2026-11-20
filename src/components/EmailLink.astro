@@ -1,0 +1,23 @@
+---
+/* Email is stored reversed and assembled by src/scripts/site.ts; the static HTML never contains the address. */
+import { SITE } from '../data/site';
+
+interface Props {
+  class?: string;
+  /** Visible label. Defaults to the assembled address. */
+  label?: string;
+}
+const { class: cls = '', label } = Astro.props;
+---
+
+<a
+  href="/about#contact"
+  data-email
+  data-u={SITE.emailUserReversed}
+  data-d={SITE.emailDomainReversed}
+  data-no-print-url
+  class={cls}
+>
+  <slot name="icon" />
+  <span data-email-text={label ? undefined : ''}>{label ?? 'Email me'}</span>
+</a>

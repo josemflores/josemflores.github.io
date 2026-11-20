@@ -1,0 +1,38 @@
+---
+import EmailLink from './EmailLink.astro';
+import Icon from './Icon.astro';
+import { SITE } from '../data/site';
+
+interface Props {
+  class?: string;
+}
+const { class: cls = '' } = Astro.props;
+const item =
+  'inline-flex items-center gap-2 rounded-md border border-line bg-surface px-3 py-2 font-mono text-[13px] text-ink transition hover:-translate-y-0.5 hover:border-accent hover:text-accent';
+---
+
+<ul class:list={['flex flex-wrap gap-2', cls]} aria-label="Contact links">
+  <li>
+    <EmailLink class={item}><Icon name="mail" slot="icon" /></EmailLink>
+  </li>
+  <li>
+    <a href={SITE.github} class={item} data-no-print-url>
+      <Icon name="github" />
+      <span>github.com/{SITE.githubHandle}</span>
+    </a>
+  </li>
+  {
+    SITE.linkedin && (
+      <li>
+        <a href={SITE.linkedin} class={item} data-no-print-url>
+          <Icon name="linkedin" />
+          <span>LinkedIn</span>
+        </a>
+      </li>
+    )
+  }
+  <li class:list={[item, 'pointer-events-none hover:translate-y-0']}>
+    <Icon name="pin" />
+    <span>{SITE.location}</span>
+  </li>
+</ul>
