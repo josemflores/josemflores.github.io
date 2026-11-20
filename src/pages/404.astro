@@ -1,0 +1,24 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout title="404 — Open circuit" description="Page not found.">
+  <section class="grid min-h-[60dvh] place-items-center py-16 text-center">
+    <div>
+      <p class="font-mono text-xs tracking-[0.3em] text-accent uppercase">Error 404</p>
+      <h1 class="mt-3 text-5xl font-semibold tracking-tight">Open circuit.</h1>
+      <p class="mt-3 text-muted">Nothing is connected at this address.</p>
+      <svg viewBox="0 0 240 40" class="mx-auto mt-8 h-10 w-60 text-muted" aria-hidden="true">
+        <path d="M0 20h90M150 20h90" stroke="currentColor" stroke-width="2"></path>
+        <circle cx="90" cy="20" r="4" class="fill-accent"></circle>
+        <circle cx="150" cy="20" r="4" class="fill-accent"></circle>
+        <path d="M94 18l40-14" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path>
+      </svg>
+      <a
+        href="/"
+        class="mt-8 inline-flex rounded-md bg-accent px-4 py-2.5 font-mono text-sm font-semibold text-on-accent hover:bg-accent-strong"
+        >Close the loop → Home</a
+      >
+    </div>
+  </section>
+</BaseLayout>

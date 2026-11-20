@@ -1,0 +1,139 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import SectionHeading from '../components/SectionHeading.astro';
+import ContactLinks from '../components/ContactLinks.astro';
+import Chip from '../components/Chip.astro';
+import { EDUCATION, EXPERIENCE, INVOLVEMENT, SITE, SKILLS } from '../data/site';
+
+const card = 'rounded-xl border border-line bg-surface p-6';
+const label = 'font-mono text-[11px] tracking-widest text-accent uppercase';
+---
+
+<BaseLayout
+  title="About"
+  description="About Jose Perez Flores: EE junior at UT Arlington (4.0 GPA), coursework, skills, experience, and involvement."
+>
+  <section class="pt-12 sm:pt-16">
+    <SectionHeading index="03" label="About" title="Hi, I'm Jose." as="h1" />
+
+    <div class="grid gap-10 lg:grid-cols-[1.3fr_1fr]">
+      <div class="space-y-4 text-lg leading-relaxed text-pretty" data-reveal>
+        <p>
+          I'm an Electrical Engineering junior at UT Arlington with a 4.0 GPA, graduating in Fall 2028. I like work
+          where I can trace a result all the way down to the hardware: a bias point on a transistor, a state machine
+          on an FPGA, or a single store instruction on a Cortex-M4.
+        </p>
+        <p>
+          I've taken a fuzz pedal from a Multisim schematic to a two-board PCB fabricated at UTA, written a full-duplex UART
+          in Verilog without vendor IP, and laid out a dual-rail regulator board in KiCad. Now I'm working with thin
+          films in the Gong Research Group, studying perovskite and 2D-material solar cells.
+        </p>
+        <p class="text-muted">
+          <span class="font-mono text-sm text-accent">Interests →</span> semiconductors and power electronics.
+        </p>
+        <p class="text-sm text-muted">{SITE.workAuth}.</p>
+      </div>
+
+      <aside class:list={[card, 'self-start']} data-reveal>
+        <p class={label}>Education</p>
+        <p class="mt-2 font-semibold">{EDUCATION.school}</p>
+        <p class="text-sm text-muted">{EDUCATION.degree} · {EDUCATION.expected}</p>
+        <dl class="mt-4 grid grid-cols-[6rem_1fr] gap-y-2 text-sm">
+          <dt class="font-mono text-xs text-muted">GPA</dt>
+          <dd class="font-semibold">{EDUCATION.gpa}</dd>
+          <dt class="font-mono text-xs text-muted">Standing</dt>
+          <dd>{EDUCATION.credits}</dd>
+          <dt class="font-mono text-xs text-muted">Honors</dt>
+          <dd>{EDUCATION.honors.join(' · ')}</dd>
+          <dt class="font-mono text-xs text-muted">Scholarships</dt>
+          <dd>
+            <ul>{EDUCATION.scholarships.map((s) => <li>{s}</li>)}</ul>
+          </dd>
+        </dl>
+      </aside>
+    </div>
+  </section>
+
+  <section aria-labelledby="coursework-h" class="mt-16 grid gap-6 md:grid-cols-2">
+    <div class={card} data-reveal>
+      <h2 id="coursework-h" class={label}>Relevant coursework</h2>
+      <ul class="mt-4 grid gap-2">
+        {
+          EDUCATION.coursework.map((c) => (
+            <li class="flex items-center gap-3">
+              <span class="size-1.5 rounded-full bg-accent" aria-hidden="true" />
+              {c}
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+    <div class={card} data-reveal>
+      <h2 class={label}>Involvement</h2>
+      <ul class="mt-4 grid gap-2">
+        {
+          INVOLVEMENT.map((c) => (
+            <li class="flex items-center gap-3">
+              <span class="size-1.5 rounded-full bg-accent" aria-hidden="true" />
+              {c}
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </section>
+
+  <section aria-labelledby="skills-h" class="mt-16">
+    <SectionHeading label="Skills">
+      <h2 id="skills-h" class="text-3xl font-semibold tracking-tight text-ink">Skills</h2>
+    </SectionHeading>
+    <div class="grid gap-6 md:grid-cols-3">
+      {
+        SKILLS.map((g) => (
+          <div class={card} data-reveal>
+            <h3 class={label}>{g.group}</h3>
+            <ul class="mt-4 flex flex-wrap gap-1.5">
+              {g.items.map((s) => (
+                <Chip class="text-[12px] text-ink">{s}</Chip>
+              ))}
+            </ul>
+          </div>
+        ))
+      }
+    </div>
+  </section>
+
+  <section aria-labelledby="exp-h" class="mt-16">
+    <SectionHeading label="Experience">
+      <h2 id="exp-h" class="text-3xl font-semibold tracking-tight text-ink">Work &amp; teaching</h2>
+    </SectionHeading>
+    <ol class="grid gap-4">
+      {
+        EXPERIENCE.map((e) => (
+          <li class:list={[card, 'grid gap-2 md:grid-cols-[16rem_1fr]']} data-reveal>
+            <div>
+              <p class="font-semibold">{e.role}</p>
+              <p class="text-sm text-muted">{e.org}</p>
+              {e.dates && <p class="mt-1 font-mono text-[11px] text-muted">{e.dates}</p>}
+            </div>
+            <ul class="space-y-1.5 text-sm text-muted">
+              {e.points.map((p) => (
+                <li class="flex gap-3">
+                  <span class="mt-2.5 h-px w-3 shrink-0 bg-accent" aria-hidden="true" />
+                  <span>{p}</span>
+                </li>
+              ))}
+            </ul>
+          </li>
+        ))
+      }
+    </ol>
+  </section>
+
+  <section id="contact" aria-labelledby="contact-h" class="mt-16 scroll-mt-24" data-reveal>
+    <SectionHeading label="Contact">
+      <h2 id="contact-h" class="text-3xl font-semibold tracking-tight text-ink">Contact</h2>
+    </SectionHeading>
+    <ContactLinks />
+  </section>
+</BaseLayout>

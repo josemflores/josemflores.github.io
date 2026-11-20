@@ -1,0 +1,81 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import SectionHeading from '../components/SectionHeading.astro';
+import Icon from '../components/Icon.astro';
+
+const research = [
+  {
+    org: 'Gong Research Group, UT Arlington',
+    role: 'Undergraduate Researcher',
+    dates: 'Aug 2026 – Present',
+    area: 'Perovskite photovoltaics · Energy storage · Photodetectors',
+    points: [
+      'Selected as one of four undergraduates to join a group developing perovskite solar cells, battery storage, and photodetectors.',
+      'Training under graduate researchers in thin-film fabrication and characterization: doping, deposition, and optical measurement.',
+      'Developing an independent study on two-dimensional-material solar cells toward an undergraduate research paper.',
+    ],
+    link: null as null | { href: string; label: string },
+  },
+  {
+    org: 'ACM at UTA',
+    role: 'Embedded Systems Researcher',
+    dates: 'Aug 2025 – Present',
+    area: 'Bit-banding vs. read-modify-write on ARM Cortex-M4 (C, TM4C123GXL)',
+    points: [
+      'Benchmarking cycle cost, code size, and atomicity under interrupt contention to quantify the tradeoff between bit-banding and read-modify-write bit manipulation.',
+      'Leading poster and presentation development for UTA’s STEMposium.',
+    ],
+    link: { href: '/projects/bit-banding-research', label: 'Read the project write-up' },
+  },
+];
+---
+
+<BaseLayout
+  title="Research"
+  description="Undergraduate research by Jose Perez Flores: perovskite photovoltaics in the Gong Research Group and embedded-systems benchmarking with ACM at UTA."
+>
+  <section class="pt-12 sm:pt-16">
+    <SectionHeading index="02" label="Research" title="Research experience" as="h1">
+      <p>Device-level work on next-generation solar cells, and low-level benchmarking on ARM microcontrollers.</p>
+    </SectionHeading>
+
+    <ol class="relative mt-4 space-y-10 border-l-2 border-line pl-6 sm:pl-10">
+      {
+        research.map((r) => (
+          <li data-reveal class="relative">
+            <span
+              class="absolute top-1.5 -left-[33px] grid size-4 place-items-center rounded-full border-2 border-accent bg-bg sm:-left-[49px]"
+              aria-hidden="true"
+            >
+              <span class="size-1.5 rounded-full bg-accent" />
+            </span>
+            <article class="rounded-xl border border-line bg-surface p-6 sm:p-8">
+              <p class="font-mono text-xs tracking-wider text-muted uppercase">{r.dates}</p>
+              <h2 class="mt-2 text-2xl font-semibold tracking-tight">{r.org}</h2>
+              <p class="mt-1 font-mono text-sm text-accent">{r.role}</p>
+              <p class="mt-4 text-sm font-medium">{r.area}</p>
+              <ul class="mt-3 space-y-2 text-muted">
+                {r.points.map((p) => (
+                  <li class="flex gap-3">
+                    <span class="mt-2.5 h-px w-3 shrink-0 bg-accent" aria-hidden="true" />
+                    <span>{p}</span>
+                  </li>
+                ))}
+              </ul>
+              {r.link && (
+                <a
+                  href={r.link.href}
+                  class="mt-5 inline-flex items-center gap-2 font-mono text-sm text-accent hover:underline hover:underline-offset-4"
+                >
+                  {r.link.label} <Icon name="arrow" />
+                </a>
+              )}
+            </article>
+          </li>
+        ))
+      }
+    </ol>
+
+    <!-- TODO: Jose — add photos from the lab (with permission), poster PDFs, or a paper link as they become available. -->
+  </section>
+</BaseLayout>

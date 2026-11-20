@@ -1,0 +1,55 @@
+---
+import fs from 'node:fs';
+import path from 'node:path';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import SectionHeading from '../components/SectionHeading.astro';
+import Icon from '../components/Icon.astro';
+
+// Drop the file at public/resume.pdf. The page shows a notice until it exists.
+const hasResume = fs.existsSync(path.join(process.cwd(), 'public', 'resume.pdf'));
+const btn =
+  'inline-flex items-center gap-2 rounded-md px-4 py-2.5 font-mono text-sm font-semibold transition';
+---
+
+<BaseLayout title="Resume" description="Resume of Jose Perez Flores, Electrical Engineering @ UT Arlington.">
+  <section class="pt-12 sm:pt-16">
+    <div class="flex flex-wrap items-end justify-between gap-4">
+      <SectionHeading index="04" label="Resume" title="Resume" as="h1" class="mb-0" />
+      <div class="flex flex-wrap gap-3 print:hidden">
+        {
+          hasResume && (
+            <a href="/resume.pdf" download="Jose_Perez_Flores_Resume.pdf" class:list={[btn, 'bg-accent text-on-accent hover:bg-accent-strong']}>
+              <Icon name="download" /> Download PDF
+            </a>
+          )
+        }
+        <a href="/portfolio" class:list={[btn, 'border border-line bg-surface hover:border-accent hover:text-accent']}>
+          <Icon name="print" /> Full portfolio PDF
+        </a>
+      </div>
+    </div>
+
+    <div class="mt-8 overflow-hidden rounded-xl border border-line bg-surface shadow-sm">
+      {
+        hasResume ? (
+          <object data="/resume.pdf#view=FitH" type="application/pdf" class="block h-[85dvh] w-full" aria-label="Resume PDF">
+            <div class="grid place-items-center gap-4 p-10 text-center">
+              <p class="text-muted">Your browser can't display the PDF inline.</p>
+              <a href="/resume.pdf" class:list={[btn, 'bg-accent text-on-accent']}>
+                <Icon name="download" /> Open the resume PDF
+              </a>
+            </div>
+          </object>
+        ) : (
+          <div class="grid place-items-center gap-3 p-12 text-center">
+            <p class="font-mono text-xs tracking-widest text-muted uppercase">Resume coming soon</p>
+            <p class="max-w-md text-muted">
+              In the meantime, the <a href="/portfolio" class="text-accent underline underline-offset-4">printable portfolio</a>{' '}
+              covers my projects, research, and skills.
+            </p>
+          </div>
+        )
+      }
+    </div>
+  </section>
+</BaseLayout>

@@ -1,0 +1,89 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import ProjectCard from '../../components/ProjectCard.astro';
+import SectionHeading from '../../components/SectionHeading.astro';
+import { getProjects, partNumbers } from '../../lib/projects';
+import { TAGS } from '../../content.config';
+
+const projects = await getProjects();
+const parts = partNumbers(projects);
+const used = TAGS.filter((t) => projects.some((p) => p.data.tags.includes(t)));
+const counts = Object.fromEntries(used.map((t) => [t, projects.filter((p) => p.data.tags.includes(t)).length]));
+const chip =
+  'rounded-full border px-3 py-1.5 font-mono text-xs transition border-line bg-surface text-muted hover:border-accent hover:text-ink aria-pressed:border-accent aria-pressed:bg-accent aria-pressed:text-on-accent';
+---
+
+<BaseLayout
+  title="Projects"
+  description="Hardware, PCB, FPGA/HDL, embedded, and software projects by Jose Perez Flores, including work in progress."
+>
+  <section class="pt-12 sm:pt-16">
+    <SectionHeading index="01" label="Projects" title="Things I've designed and built" as="h1">
+      <p>
+        Every project, finished or in progress, newest first. Filter by discipline. Each write-up separates my own work
+        from the team's.
+      </p>
+    </SectionHeading>
+
+    <div role="group" aria-label="Filter projects by tag" class="flex flex-wrap gap-2 print:hidden" data-filter-group>
+      <button type="button" class={chip} data-filter="all" aria-pressed="true">
+        All <span class="opacity-70">{projects.length}</span>
+      </button>
+      {
+        used.map((t) => (
+          <button type="button" class={chip} data-filter={t} aria-pressed="false">
+            {t} <span class="opacity-70">{counts[t]}</span>
+          </button>
+        ))
+      }
+    </div>
+    <p class="mt-4 font-mono text-xs text-muted print:hidden" aria-live="polite" data-filter-status>
+      Showing all {projects.length} projects
+    </p>
+
+    <ul class="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+      {
+        projects.map((p, i) => (
+          <li data-tags={p.data.tags.join('|')}>
+            <ProjectCard project={p} partNo={parts.get(p.id)} eager={i < 3} headingLevel="h2" />
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+</BaseLayout>
+
+<script>
+  const group = document.querySelector<HTMLElement>('[data-filter-group]');
+  const status = document.querySelector<HTMLElement>('[data-filter-status]');
+  const items = [...document.querySelectorAll<HTMLLIElement>('li[data-tags]')];
+  const buttons = [...(group?.querySelectorAll<HTMLButtonElement>('[data-filter]') ?? [])];
+
+  function apply(tag: string, push = true) {
+    if (!buttons.some((b) => b.dataset.filter === tag)) tag = 'all';
+    let shown = 0;
+    for (const li of items) {
+      const match = tag === 'all' || (li.dataset.tags ?? '').split('|').includes(tag);
+      li.hidden = !match;
+      if (match) {
+        shown++;
+        li.querySelector('[data-reveal]')?.classList.add('is-visible');
+      }
+    }
+    buttons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.filter === tag)));
+    if (status) {
+      status.textContent =
+        tag === 'all' ? `Showing all ${shown} projects` : `Showing ${shown} ${tag} project${shown === 1 ? '' : 's'}`;
+    }
+    if (push) {
+      const url = new URL(location.href);
+      if (tag === 'all') url.searchParams.delete('tag');
+      else url.searchParams.set('tag', tag);
+      history.replaceState(null, '', url);
+    }
+  }
+
+  buttons.forEach((b) => b.addEventListener('click', () => apply(b.dataset.filter ?? 'all')));
+  const initial = new URLSearchParams(location.search).get('tag');
+  if (initial) apply(initial, false);
+</script>
