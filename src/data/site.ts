@@ -14,8 +14,7 @@ export const SITE = {
   location: 'Fort Worth / Dallas, TX',
   github: 'https://github.com/josemflores',
   githubHandle: 'josemflores',
-  // TODO: Jose — paste your LinkedIn profile URL here, e.g. 'https://www.linkedin.com/in/your-handle'
-  linkedin: '',
+  linkedin: 'https://www.linkedin.com/in/joseperezflores/',
   // Email is stored split + reversed and assembled in the browser (see EmailLink.astro).
   emailUserReversed: '6271pmj',
   emailDomainReversed: 'ude.atu.svam',
