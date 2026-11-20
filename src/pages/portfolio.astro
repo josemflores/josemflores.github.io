@@ -1,0 +1,271 @@
+---
+/*
+  Print-optimized portfolio. On screen it's a sheet of "paper" with a Save-as-PDF toolbar;
+  in print it becomes a clean multi-page Letter document. Generated from the same content
+  collection, so new projects show up here automatically.
+*/
+import { Image } from 'astro:assets';
+import QRCode from 'qrcode';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import EmailLink from '../components/EmailLink.astro';
+import Icon from '../components/Icon.astro';
+import { EDUCATION, EXPERIENCE, INVOLVEMENT, SITE, SKILLS, STATS } from '../data/site';
+import { formatMonth, getProjects, partNumbers } from '../lib/projects';
+
+const all = await getProjects();
+const parts = partNumbers(all);
+// Featured first (in their manual order), then everything else newest-first.
+const projects = [
+  ...all.filter((p) => p.data.featured).sort((a, b) => (a.data.order ?? 99) - (b.data.order ?? 99)),
+  ...all.filter((p) => !p.data.featured),
+];
+
+const siteHost = SITE.url.replace(/^https?:\/\//, '');
+const qr = await QRCode.toString(SITE.url, {
+  type: 'svg',
+  margin: 0,
+  errorCorrectionLevel: 'M',
+  color: { dark: '#111315', light: '#ffffff' },
+});
+const rev = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+
+const h2 =
+  'mb-3 flex items-center gap-3 border-b-2 border-ink pb-1 font-mono text-[11px] font-bold tracking-[0.2em] uppercase';
+---
+
+<BaseLayout
+  rawTitle={`${SITE.name} — Portfolio`}
+  description="Print-ready portfolio of Jose Perez Flores. Save as PDF to attach to applications."
+  bare
+  class="min-h-dvh bg-surface-2 pb-16 print:bg-white print:pb-0"
+>
+  <!-- Toolbar (screen only) -->
+  <div class="sticky top-0 z-30 border-b border-line bg-bg/90 backdrop-blur print:hidden">
+    <div class="mx-auto flex max-w-[8.5in] flex-wrap items-center justify-between gap-3 px-4 py-3">
+      <a href="/" class="inline-flex items-center gap-2 font-mono text-xs text-muted hover:text-accent">
+        <span aria-hidden="true">←</span> Back to site
+      </a>
+      <div class="flex items-center gap-3">
+        <p class="hidden font-mono text-[11px] text-muted md:block">
+          Tip: Destination “Save as PDF”, Letter, turn on “Background graphics”.
+        </p>
+        <button
+          type="button"
+          data-print
+          class="inline-flex items-center gap-2 rounded-md bg-accent px-4 py-2 font-mono text-sm font-semibold text-on-accent shadow-lg shadow-accent/25 transition hover:bg-accent-strong"
+        >
+          <Icon name="download" /> Save as PDF
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- The sheet -->
+  <article
+    class="paper mx-auto mt-6 max-w-[8.5in] bg-white px-6 py-8 text-[#111315] shadow-2xl shadow-black/20 ring-1 ring-black/5 sm:mt-10 sm:px-[0.6in] sm:py-[0.55in] print:m-0 print:max-w-none print:p-0 print:shadow-none print:ring-0"
+  >
+    <!-- Header -->
+    <header class="flex items-start justify-between gap-6 border-b-4 border-accent pb-4">
+      <div class="min-w-0">
+        <p class="font-mono text-[10px] tracking-[0.25em] text-accent uppercase">Engineering Portfolio · rev {rev}</p>
+        <h1 class="mt-1 text-[2.1rem] leading-none font-semibold tracking-tight">{SITE.name}</h1>
+        <p class="mt-2 font-mono text-sm">{SITE.headline}</p>
+        <p class="mt-0.5 text-sm text-[#4b5055]">{SITE.focus}</p>
+        <ul class="mt-2 flex flex-wrap items-center gap-x-4 font-mono text-[11px] [&_a]:inline-block [&_a]:py-1.5 print:mt-3 print:gap-y-1 print:[&_a]:py-0">
+          <li><EmailLink class="hover:text-accent" /></li>
+          <li><a href={SITE.github} data-no-print-url class="hover:text-accent">github.com/{SITE.githubHandle}</a></li>
+          {
+            SITE.linkedin && (
+              <li>
+                <a href={SITE.linkedin} data-no-print-url class="hover:text-accent">
+                  {SITE.linkedin.replace(/^https?:\/\/(www\.)?/, '')}
+                </a>
+              </li>
+            )
+          }
+          <li><a href={SITE.url} data-no-print-url class="hover:text-accent">{siteHost}</a></li>
+          <li>{SITE.location}</li>
+        </ul>
+      </div>
+      <figure class="hidden shrink-0 text-center sm:block print:block">
+        <div class="size-[0.95in] [&>svg]:size-full" set:html={qr} />
+        <figcaption class="mt-1 font-mono text-[8px] leading-tight text-[#4b5055]">Interactive version<br />{siteHost}</figcaption>
+      </figure>
+    </header>
+
+    <!-- Summary + stats -->
+    <section class="mt-5 grid gap-4 sm:grid-cols-[1.5fr_1fr] print:grid-cols-[1.5fr_1fr]">
+      <p class="text-[13px] leading-relaxed">
+        EE junior at UT Arlington (4.0 GPA, expected Fall 2028). I design analog circuits and PCBs in KiCad, write
+        synthesizable Verilog for FPGAs, and program ARM Cortex-M4 microcontrollers in C. I'm currently an undergraduate
+        researcher in the Gong Research Group (perovskite photovoltaics). Seeking internships in semiconductors, power
+        electronics, and embedded systems. {SITE.workAuth}.
+      </p>
+      <dl class="grid grid-cols-2 gap-px overflow-hidden rounded border border-[#cfc9ba] bg-[#cfc9ba]">
+        {
+          STATS.map((s) => (
+            <div class="bg-white px-2.5 py-1.5">
+              <dt class="font-mono text-[8.5px] tracking-widest text-[#4b5055] uppercase">{s.label}</dt>
+              <dd class="text-lg leading-tight font-semibold">{s.value}</dd>
+            </div>
+          ))
+        }
+      </dl>
+    </section>
+
+    <!-- Education -->
+    <section class="mt-6 break-inside-avoid">
+      <h2 class={h2}><span class="text-accent">01</span> Education</h2>
+      <div class="flex flex-wrap justify-between gap-x-4 text-[13px]">
+        <p><strong>{EDUCATION.school}</strong> — {EDUCATION.degree}</p>
+        <p class="font-mono text-[11px]">{EDUCATION.expected}</p>
+      </div>
+      <p class="mt-1 text-[12px]">
+        GPA {EDUCATION.gpa} · {EDUCATION.honors.join(' · ')} · {EDUCATION.scholarships.join(' · ')}
+      </p>
+      <p class="mt-1 text-[12px] text-[#4b5055]">Coursework: {EDUCATION.coursework.join(', ')}</p>
+    </section>
+
+    <!-- Projects -->
+    <section class="mt-6">
+      <h2 class={h2}><span class="text-accent">02</span> Projects</h2>
+      <div class="space-y-4">
+        {
+          projects.map((p) => {
+            const d = p.data;
+            const url = `${SITE.url}/projects/${p.id}`;
+            return (
+              <article class="break-inside-avoid rounded border border-[#cfc9ba] p-3.5">
+                <div class="flex gap-4">
+                  <div class="min-w-0 flex-1">
+                    <div class="flex flex-wrap items-baseline justify-between gap-x-3">
+                      <h3 class="text-[15px] leading-snug font-semibold">{d.title}</h3>
+                      <p class="font-mono text-[10px] whitespace-nowrap text-[#4b5055]">
+                        <span class="text-accent">{parts.get(p.id)}</span> · {formatMonth(d.date)}
+                        {d.status === 'in-progress' ? ' · IN PROGRESS' : ''}
+                      </p>
+                    </div>
+                    {d.award && (
+                      <p class="mt-1 inline-block rounded-sm bg-accent px-1.5 py-px font-mono text-[10px] font-bold text-white">
+                        ★ {d.award}
+                      </p>
+                    )}
+                    <p class="mt-1.5 text-[12.5px] leading-relaxed">{d.summary}</p>
+                    {d.specs.length > 0 && (
+                      <dl class="mt-2 grid grid-cols-1 gap-x-4 gap-y-0.5 text-[11px] sm:grid-cols-2 print:grid-cols-2">
+                        {d.specs.map((s) => (
+                          <div class="flex gap-2 border-b border-dotted border-[#cfc9ba] py-0.5">
+                            <dt class="w-[6.5rem] shrink-0 font-mono text-[9.5px] tracking-wide text-[#4b5055] uppercase">
+                              {s.label}
+                            </dt>
+                            <dd>{s.value}</dd>
+                          </div>
+                        ))}
+                      </dl>
+                    )}
+                    {d.tools.length > 0 && (
+                      <p class="mt-2 font-mono text-[10px] text-[#4b5055]">Tools: {d.tools.join(' · ')}</p>
+                    )}
+                    <p class="mt-1.5 font-mono text-[10px] break-all">
+                      <a href={url} data-no-print-url class="text-accent">
+                        Write-up: {url.replace(/^https?:\/\//, '')}
+                      </a>
+                      {d.github && (
+                        <>
+                          {' · '}
+                          <a href={d.github} data-no-print-url class="text-accent">
+                            Code: {d.github.replace(/^https?:\/\//, '')}
+                          </a>
+                        </>
+                      )}
+                    </p>
+                  </div>
+                  {d.cover && (
+                    <Image
+                      src={d.cover}
+                      alt={d.coverAlt ?? `${d.title} cover image`}
+                      width={360}
+                      class="hidden h-[1.25in] w-[1.75in] shrink-0 rounded border border-[#cfc9ba] object-cover sm:block print:block"
+                    />
+                  )}
+                </div>
+              </article>
+            );
+          })
+        }
+      </div>
+    </section>
+
+    <!-- Research -->
+    <section class="mt-6 break-inside-avoid">
+      <h2 class={h2}><span class="text-accent">03</span> Research</h2>
+      <div class="space-y-3 text-[12.5px]">
+        <div>
+          <div class="flex flex-wrap justify-between gap-x-3">
+            <p><strong>Gong Research Group, UT Arlington</strong> — Undergraduate Researcher</p>
+            <p class="font-mono text-[10.5px]">Aug 2026 – Present</p>
+          </div>
+          <p class="mt-0.5 leading-relaxed">
+            Perovskite photovoltaics, energy storage, and photodetectors. One of four undergraduates selected; training in
+            thin-film fabrication and characterization (doping, deposition, optical measurement). Developing an
+            independent study on 2D-material solar cells toward an undergraduate paper.
+          </p>
+        </div>
+        <div>
+          <div class="flex flex-wrap justify-between gap-x-3">
+            <p><strong>ACM at UTA</strong> — Embedded Systems Researcher</p>
+            <p class="font-mono text-[10.5px]">Aug 2025 – Present</p>
+          </div>
+          <p class="mt-0.5 leading-relaxed">
+            Bit-banding vs. read-modify-write on ARM Cortex-M4 (C, TM4C123GXL): benchmarking cycle cost, code size, and
+            atomicity under interrupt contention; leading poster development for UTA's STEMposium.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Skills -->
+    <section class="mt-6 break-inside-avoid">
+      <h2 class={h2}><span class="text-accent">04</span> Skills</h2>
+      <div class="grid gap-3 text-[12px] sm:grid-cols-3 print:grid-cols-3">
+        {
+          SKILLS.map((g) => (
+            <div>
+              <h3 class="font-mono text-[10px] font-bold tracking-wider text-accent uppercase">{g.group}</h3>
+              <p class="mt-1 leading-relaxed">{g.items.join(' · ')}</p>
+            </div>
+          ))
+        }
+      </div>
+    </section>
+
+    <!-- Experience + involvement -->
+    <section class="mt-6 break-inside-avoid">
+      <h2 class={h2}><span class="text-accent">05</span> Experience &amp; Involvement</h2>
+      <ul class="space-y-2 text-[12px]">
+        {
+          EXPERIENCE.map((e) => (
+            <li>
+              <div class="flex flex-wrap justify-between gap-x-3">
+                <p>
+                  <strong>{e.role}</strong> — {e.org}
+                </p>
+                {e.dates && <p class="font-mono text-[10.5px]">{e.dates}</p>}
+              </div>
+              <p class="text-[#4b5055]">{e.points.join(' ')}</p>
+            </li>
+          ))
+        }
+        <li>
+          <strong>Involvement:</strong>{' '}
+          {INVOLVEMENT.join(' · ')}
+        </li>
+      </ul>
+    </section>
+
+    <footer class="mt-8 flex justify-between border-t border-[#cfc9ba] pt-2 font-mono text-[9px] text-[#4b5055]">
+      <span>{SITE.name} · {siteHost}</span>
+      <span>Photos, schematics and full write-ups online.</span>
+    </footer>
+  </article>
+</BaseLayout>
