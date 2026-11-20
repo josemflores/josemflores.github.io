@@ -139,11 +139,11 @@ const metaRow = 'grid grid-cols-[7rem_1fr] gap-3 border-b border-line py-2.5 las
             widths={[640, 960, 1280, 1600]}
             sizes="(min-width: 1152px) 1104px, 100vw"
             loading="eager"
-            class="aspect-[21/9] w-full cursor-zoom-in object-cover"
+            class="aspect-[16/9] w-full cursor-zoom-in object-cover"
             data-zoomable
           />
         ) : (
-          <CoverPlaceholder title={d.title} class="aspect-[21/9] w-full" />
+          <CoverPlaceholder title={d.title} class="aspect-[16/9] w-full" />
         )
       }
     </div>
