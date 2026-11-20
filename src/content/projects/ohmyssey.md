@@ -11,6 +11,7 @@ order: 4
 github: https://github.com/josemflores/ohmyssey
 link: https://ohmyssey.study
 linkLabel: Play at ohmyssey.study
+video: https://youtu.be/-OLd979W2dE
 # TODO: Jose — add the Devpost link here too if you want it (e.g. in the Results section).
 award: 5th Place, HackUTA 2026
 cover: ../../assets/projects/ohmyssey/cover.webp
@@ -28,7 +29,7 @@ specs:
 
 Ohmyssey is a browser RPG built on Homer's _Odyssey_: you sail from Troy to Ithaca, and the only way home is electronics. Every door, every battle, and the final contest of the bow is won by solving a circuit question. The questions run from Ohm's law up to capacitors and inductors. Athena, powered by Gemini, gives hints but never the answer. A four-person team of EE and CE students built it in 24 hours at HackUTA 2026, and it placed 5th.
 
-It's live at [ohmyssey.study](https://ohmyssey.study).
+It's live at [ohmyssey.study](https://ohmyssey.study), and there's a [video demo on YouTube](https://youtu.be/-OLd979W2dE).
 
 ## My Role
 
@@ -47,14 +48,18 @@ The game runs entirely in the browser:
 
 <!-- TODO: Jose — explain how circuit questions are defined and checked (fixed answers, generated values, tolerance on numeric answers?) and how the Athena prompt keeps Gemini from revealing answers. -->
 
-<figure class="photo-placeholder"><span>Photo coming soon</span><figcaption>Gameplay: a circuit question guarding a door.</figcaption></figure>
-<!-- TODO: Jose — add gameplay screenshots (a circuit question, a battle, Athena giving a hint). -->
+![Ithaca level in Ohmyssey: the player stands in the pixel-art hall of Odysseus among the feasting suitors, with the objective "Look for the great bow" and Ask Athena (H) and Lessons (L) buttons on screen](../../assets/projects/ohmyssey/ithaca-hall.png)
+
+_Ithaca, the last stop: the suitors feast in Odysseus's hall and the objective is to find the great bow. Athena (H) and the lessons (L) are always one key away._
+
+<figure class="photo-placeholder"><span>Photo coming soon</span><figcaption>A circuit question guarding a door.</figcaption></figure>
+<!-- TODO: Jose — add a screenshot of a circuit question and of Athena giving a hint. -->
 
 ## Build & Testing
 
 <!-- TODO: Jose — describe how the team split the 24 hours, what you demoed to judges, and any playtesting. -->
 
-<figure class="photo-placeholder"><span>Photo coming soon</span><figcaption>Demo at HackUTA 2026.</figcaption></figure>
+**Demo video:** [youtu.be/-OLd979W2dE](https://youtu.be/-OLd979W2dE)
 
 ## Results / What I Learned
 

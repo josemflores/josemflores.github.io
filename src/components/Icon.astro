@@ -1,7 +1,7 @@
 ---
 /* Tiny inline icon set (stroke icons + GitHub/LinkedIn marks). Decorative only. */
 interface Props {
-  name: 'github' | 'linkedin' | 'mail' | 'pin' | 'arrow' | 'external' | 'file' | 'download' | 'print';
+  name: 'github' | 'linkedin' | 'mail' | 'pin' | 'arrow' | 'external' | 'file' | 'download' | 'print' | 'play';
   class?: string;
 }
 const { name, class: cls = 'size-4' } = Astro.props;
@@ -39,6 +39,7 @@ const { name, class: cls = 'size-4' } = Astro.props;
       {name === 'external' && <path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" />}
       {name === 'file' && <path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8l-5-5Zm0 0v5h5M9 13h6M9 17h6" />}
       {name === 'download' && <path d="M12 3v12m0 0-4.5-4.5M12 15l4.5-4.5M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />}
+      {name === 'play' && <path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM10 8.5v7l5.5-3.5L10 8.5Z" />}
       {name === 'print' && <path d="M7 9V3h10v6M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2M7 14h10v7H7z" />}
     </svg>
   )

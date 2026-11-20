@@ -178,6 +178,14 @@ const h2 =
                           </a>
                         </>
                       )}
+                      {d.video && (
+                        <>
+                          {' · '}
+                          <a href={d.video} data-no-print-url class="text-accent">
+                            Demo: {d.video.replace(/^https?:\/\//, '')}
+                          </a>
+                        </>
+                      )}
                     </p>
                   </div>
                   {d.cover && (

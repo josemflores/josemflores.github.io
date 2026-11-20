@@ -64,8 +64,16 @@ const metaRow = 'grid grid-cols-[7rem_1fr] gap-3 border-b border-line py-2.5 las
         <p class="mt-4 max-w-2xl text-lg leading-relaxed text-muted">{d.summary}</p>
 
         {
-          (d.github || d.link) && (
+          (d.github || d.link || d.video) && (
             <div class="mt-6 flex flex-wrap gap-3">
+              {d.video && (
+                <a
+                  href={d.video}
+                  class="inline-flex items-center gap-2 rounded-md bg-accent px-4 py-2 font-mono text-sm font-semibold text-on-accent transition hover:bg-accent-strong"
+                >
+                  <Icon name="play" /> Watch demo
+                </a>
+              )}
               {d.github && (
                 <a
                   href={d.github}

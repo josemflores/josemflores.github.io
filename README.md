@@ -31,6 +31,7 @@ npm run preview   # serve the built site
    github: https://github.com/josemflores/...      # optional
    link: https://devpost.com/...                   # optional
    linkLabel: Devpost                              # optional label for `link`
+   video: https://youtu.be/...                     # optional; adds a "Watch demo" button
    award: 1st Place, Some Hackathon                # optional; adds the award ribbon
    specs:                                          # optional datasheet table
      - { label: Input, value: '12 V DC' }

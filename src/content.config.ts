@@ -32,6 +32,8 @@ const projects = defineCollection({
       github: z.url().optional(),
       link: z.url().optional(),
       linkLabel: z.string().optional(),
+      /** Optional demo video URL (YouTube etc.), shown as a "Watch demo" button. */
+      video: z.url().optional(),
       award: z.string().optional(),
       /** Optional key specs shown as a datasheet table, e.g. { label: "Baud rate", value: "9600" }. */
       specs: z.array(z.object({ label: z.string(), value: z.string() })).default([]),
