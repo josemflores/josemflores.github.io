@@ -3,19 +3,18 @@
  * The sun fires photons at a solar array; every hit flashes a cell. As the
  * hits add up, current starts flowing down the panel posts and along the DC
  * bus into an inverter, out as AC to a house, and the house lights switch on.
- * Labels spell the chain out: sunlight → solar panels → DC → inverter → AC → home.
  */
 import {
   type Cloud,
   type Rect,
   type Sprite,
+  clamp,
   ELEC,
   F_CORE,
   F_MID,
   GRASS,
   Grid,
   INK,
-  LABEL,
   LIT,
   PANEL,
   SUN,
@@ -28,35 +27,6 @@ import {
 } from './common';
 
 // --- Sprites -------------------------------------------------------------------
-const SUN_BIG: Sprite[] = [
-  [
-    '        |        ',
-    '   \\    |    /   ',
-    "     .-'''-.     ",
-    '    /       \\    ',
-    '---|         |---',
-    '    \\       /    ',
-    "     `-...-'     ",
-    '   /    |    \\   ',
-    '        |        ',
-  ],
-  [
-    '                 ',
-    '    \\   |   /    ',
-    "     .-'''-.     ",
-    '    /       \\    ',
-    ' --|         |-- ',
-    '    \\       /    ',
-    "     `-...-'     ",
-    '    /   |   \\    ',
-    '                 ',
-  ],
-];
-const SUN_SMALL: Sprite[] = [
-  [' \\  |  / ', '  .---.  ', '-(     )-', "  `---'  ", ' /  |  \\ '],
-  ['    |    ', '  .---.  ', ' (     ) ', "  `---'  ", '    |    '],
-];
-
 /** A tilted panel: `c` cells across, `r` rows deep, on two legs with a back post. */
 function buildPanel(c: number, r: number): string[] {
   const post = r + 3 * c + 1;
@@ -72,10 +42,22 @@ function buildPanel(c: number, r: number): string[] {
   return s;
 }
 
-const INV_BIG: Sprite = ['.------------.', '|  INVERTER  |', '|  =  -->  ~ |', "'------------'"];
-const INV_SMALL: Sprite = ['.-------.', '|  INV  |', '| = > ~ |', "'-------'"];
+/** DC goes in the bottom, AC comes out the right side. */
+const INVERTER: Sprite = ['.--.', '|=~|', "'--'"];
 
 const HOUSE_BIG: Sprite = [
+  '      ______________      ',
+  '     /              \\     ',
+  '    /                \\    ',
+  '   /                  \\   ',
+  '  /____________________\\  ',
+  '   |                  |   ',
+  '   |  [##]  __  [##]  |   ',
+  '   |  [##] |  | [##]  |   ',
+  '   |       | .|       |   ',
+  '   |_______|__|_______|   ',
+];
+const HOUSE_MED: Sprite = [
   '    _________   ',
   '   /         \\  ',
   '  /           \\ ',
@@ -84,7 +66,6 @@ const HOUSE_BIG: Sprite = [
   '  |   ____    | ',
   '  |___|  |____| ',
 ];
-const HOUSE_SMALL: Sprite = ['   ______   ', '  /      \\  ', ' /________\\ ', '  |[#][#]|  ', '  |_|  |_|  '];
 const unlit = (sp: Sprite) => sp.map((l) => l.replace(/#/g, ' '));
 
 // --- Wires ---------------------------------------------------------------------------
@@ -146,24 +127,26 @@ export class SolarScene {
   private t = 0;
   private power = 0;
 
-  private sun = { x: 0, y: 0, cx: 0, cy: 0, big: true };
+  private aspect = 0.5; // cell width / cell height
+  private sun = { cx: 0, cy: 0, R: 4 }; // center (cells) and radius (rows)
   private panel: string[] = [];
   private panels: Panel[] = [];
-  private inv: { x: number; sp: Sprite } | null = null;
-  private house = { x: 0, sp: HOUSE_BIG as Sprite, dark: unlit(HOUSE_BIG) as Sprite };
+  private inv: { x: number } | null = null;
+  private house = { x: 0, wall: 3, sp: HOUSE_BIG as Sprite, dark: unlit(HOUSE_BIG) as Sprite };
   private dc: Cell[][] = [];
   private ac: Cell[] = [];
-  private labels: { x: number; y: number; s: string }[] = [];
   private grass: { x: number; y: number; g: string }[] = [];
   private clouds: Cloud[] = [];
   private photons: Photon[] = [];
   private flashes: { x: number; y: number; ttl: number }[] = [];
   private kwAt = { x: 0, y: 0 };
+  private cloudBand: [number, number] = [1, 4];
   private g!: Grid;
 
   // ---------------------------------------------------------------- layout
-  /** `card` is the story card's blank area (in this scene's cells), including its border. */
-  layout(cols: number, rows: number, narrow: boolean, card: Rect) {
+  /** `card` is the story card's blank area in this scene's cells; `aspect` = cell width / height. */
+  layout(cols: number, rows: number, narrow: boolean, card: Rect, aspect: number) {
+    this.aspect = aspect;
     this.cols = cols;
     this.rows = rows;
     this.narrow = narrow;
@@ -175,28 +158,26 @@ export class SolarScene {
     this.panel = buildPanel(c, r);
     const panelW = width(this.panel);
     const panelH = this.panel.length;
-    const invSp = narrow ? INV_SMALL : INV_BIG;
-    const houseSp = narrow ? HOUSE_SMALL : HOUSE_BIG;
+    const houseSp = narrow ? HOUSE_MED : HOUSE_BIG;
     const bandTop = gr - Math.max(panelH, houseSp.length) - 1;
     // If the card reaches down into the machinery band, keep everything left of it.
     const right = card.y1 >= bandTop ? card.x0 - 2 : cols - 2;
 
     // Sun: top-left on wide screens; on phones between the card and the band, or in the band.
-    const sunSp = narrow ? SUN_SMALL[0]! : SUN_BIG[0]!;
-    const sunW = width(sunSp);
-    const sunH = sunSp.length;
+    // `reach` is how far the rays extend, in rows.
+    const R = narrow ? 3 : 5;
+    const reach = R + (narrow ? 2.6 : 3.4);
+    const reachX = Math.ceil(reach / aspect);
     let startX: number;
     if (!narrow) {
-      this.sun = { x: 3, y: 2, cx: 11, cy: 6, big: true };
-      startX = 16;
-    } else if (bandTop - (card.y1 + 2) >= sunH) {
-      const y = card.y1 + 2;
-      this.sun = { x: 1, y, cx: 5, cy: y + 2, big: false };
+      this.sun = { cx: reachX + 1, cy: Math.ceil(reach) + 1, R };
+      startX = reachX + 6;
+    } else if (bandTop - (card.y1 + 2) >= reach * 2) {
+      this.sun = { cx: reachX, cy: Math.round(card.y1 + 2 + reach), R };
       startX = 4;
     } else {
-      const y = bandTop - 1;
-      this.sun = { x: 1, y, cx: 5, cy: y + 2, big: false };
-      startX = sunW + 3;
+      this.sun = { cx: reachX, cy: Math.round(bandTop - reach + 2), R };
+      startX = reachX * 2 + 1;
     }
 
     // Fit: as many panels as possible, then the inverter, then the house.
@@ -204,7 +185,7 @@ export class SolarScene {
     const acLen = narrow ? 5 : 10;
     const houseW = width(houseSp);
     const need = (n: number, inv: boolean) =>
-      n * panelW + (n - 1) * gap + 3 + (inv ? width(invSp) + acLen : 2) + houseW;
+      n * panelW + (n - 1) * gap + 3 + (inv ? width(INVERTER) + acLen : 2) + houseW;
     let n = narrow ? 2 : 3;
     while (n > 1 && startX + need(n, true) > right) n--;
     const useInv = startX + need(n, true) <= right;
@@ -219,15 +200,15 @@ export class SolarScene {
       x += panelW + gap;
     }
     x += 3 - gap;
-    this.inv = useInv ? { x, sp: invSp } : null;
-    if (useInv) x += width(invSp) + acLen;
+    this.inv = useInv ? { x } : null;
+    if (useInv) x += width(INVERTER) + acLen;
     else x += 2;
-    this.house = { x, sp: houseSp, dark: unlit(houseSp) };
+    this.house = { x, wall: narrow ? 2 : 3, sp: houseSp, dark: unlit(houseSp) };
 
     // Wiring: each post drops below ground to a DC bus that rises into the inverter
     // (or straight into the house if there's no room for one).
     const bus = gr + 1;
-    const sinkX = this.inv ? this.inv.x + 2 : this.house.x + 4;
+    const sinkX = this.inv ? this.inv.x + 1 : this.house.x + this.house.wall + 2;
     this.dc = this.panels.map((p) =>
       cellsOf([
         [p.post, p.y + 2],
@@ -238,34 +219,15 @@ export class SolarScene {
     );
     this.ac = this.inv
       ? cellsOf([
-          [this.inv.x + width(invSp), gr - 2],
-          [this.house.x + 1, gr - 2],
+          [this.inv.x + width(INVERTER), gr - 2],
+          [this.house.x + this.house.wall - 1, gr - 2],
         ])
       : [];
 
-    // Labels
-    const first = this.panels[0]!;
-    const last = this.panels[this.panels.length - 1]!;
-    const center = (x0: number, x1: number, s: string) => Math.round((x0 + x1) / 2 - s.length / 2);
-    this.labels = [];
-    const sunLabel = 'sunlight';
-    this.labels.push(
-      narrow
-        ? { x: this.sun.x + sunW + 1, y: this.sun.y + 2, s: sunLabel }
-        : { x: this.sun.x + sunW - 1, y: this.sun.y + sunH - 1, s: sunLabel },
-    );
-    const arr = 'solar panels';
-    this.labels.push({ x: center(first.x, last.x + panelW, arr), y: gr + 3, s: arr });
-    this.labels.push({ x: last.post + 2, y: gr + 2, s: 'DC' });
-    if (this.inv) {
-      const iw = width(this.inv.sp);
-      this.labels.push({ x: center(this.inv.x, this.inv.x + iw, 'inverter'), y: gr + 3, s: 'inverter' });
-      this.labels.push({ x: center(this.inv.x + iw, this.house.x + 1, 'AC'), y: gr - 3, s: 'AC' });
-      this.kwAt = { x: this.inv.x + Math.round(iw / 2) - 3, y: gr - 6 };
-    } else {
-      this.kwAt = { x: this.house.x, y: gr - houseSp.length - 2 };
-    }
-    this.labels.push({ x: center(this.house.x, this.house.x + houseW, 'home'), y: gr + 3, s: 'home' });
+    // Power readout above the inverter (or the house)
+    const kwX = this.inv ? this.inv.x + 2 : this.house.x + Math.round(houseW / 2);
+    this.kwAt = { x: kwX - 3, y: gr - houseSp.length - 2 };
+    if (this.inv) this.kwAt.y = gr - 5;
 
     // Grass and a few slow clouds in the upper sky
     const rg = seeded(23);
@@ -274,11 +236,16 @@ export class SolarScene {
       if (rg() < 0.1) this.grass.push({ x: xx, y: gr - 1, g: rg() < 0.5 ? ',' : '"' });
       if (rg() < 0.22) this.grass.push({ x: xx, y: gr + 2, g: rg() < 0.6 ? ',' : "'" });
     }
+    // Clouds: the upper sky on wide screens; on phones, the strip between the card and the ground.
     this.clouds = [];
-    const skyBottom = Math.max(4, bandTop - 10);
-    for (let i = 0; i < (narrow ? 3 : 5); i++) {
-      const cl = makeCloud(i % 2 ? 1 : 0, rnd(this.sun.x + 20, cols), 0, narrow);
-      cl.y = rnd(1, skyBottom);
+    const skyTop = narrow ? card.y1 + 2 : 1;
+    const skyBottom = narrow ? bandTop - 4 : Math.max(4, bandTop - 10);
+    this.cloudBand = [skyTop, skyBottom];
+    const count = narrow ? 3 : 5;
+    for (let i = 0; i < count; i++) {
+      const cl = makeCloud(i % 2 ? 1 : 0, 0, 0, narrow);
+      cl.x = ((i + rnd(0.1, 0.6)) / count) * cols;
+      cl.y = this.cloudRow(cl.h);
       cl.vx *= 0.6;
       this.clouds.push(cl);
     }
@@ -294,7 +261,10 @@ export class SolarScene {
     this.t += dt;
     for (const c of this.clouds) {
       c.x += c.vx * dt;
-      if (c.x + c.w < -1) c.x = this.cols + rnd(0, 10);
+      if (c.x + c.w < -1) {
+        c.x = this.cols + rnd(0, 10);
+        c.y = this.cloudRow(c.h);
+      }
     }
 
     if (dy >= this.rows) {
@@ -333,19 +303,25 @@ export class SolarScene {
     }
   }
 
+  private cloudRow(h: number) {
+    const [a, b] = this.cloudBand;
+    return clamp(rnd(a, b - h), a, Math.max(a, b - h));
+  }
+
   private spawnPhoton() {
     const p = this.panels[Math.floor(Math.random() * this.panels.length)];
     const cell = p?.cells[Math.floor(Math.random() * p.cells.length)];
     if (!cell) return;
-    const { cx, cy, big } = this.sun;
-    // Direction in physical units (a cell is about twice as tall as it is wide).
+    const { cx, cy, R } = this.sun;
+    const a = this.aspect;
+    // Work in column units so the photon leaves from the sun's round edge.
     const dx = cell.x - cx;
-    const dy = (cell.y - cy) * 2;
+    const dy = (cell.y - cy) / a;
     const len = Math.hypot(dx, dy) || 1;
-    const rad = big ? 5.5 : 3.5;
+    const rad = R / a;
     const sx = cx + (dx / len) * rad + rnd(-0.8, 0.8);
-    const sy = cy + ((dy / len) * rad) / 2;
-    const time = Math.hypot(cell.x - sx, (cell.y - sy) * 2) / (this.narrow ? 24 : 34);
+    const sy = cy + (dy / len) * rad * a;
+    const time = Math.hypot(cell.x - sx, (cell.y - sy) / a) / (this.narrow ? 24 : 34);
     this.photons.push({
       x: sx,
       y: sy,
@@ -365,13 +341,7 @@ export class SolarScene {
 
     for (const c of this.clouds) drawCloud(g, c, c.y);
 
-    // Sun with pulsing rays
-    const frames = this.sun.big ? SUN_BIG : SUN_SMALL;
-    const sunSp = frames[Math.floor(t / 0.6) % 2]!;
-    const body = this.sun.big ? [2, 6, 3, 13] : [1, 3, 1, 7];
-    g.blit(sunSp, this.sun.x, this.sun.y, (_, r, c) =>
-      r >= body[0]! && r <= body[1]! && c >= body[2]! && c <= body[3]! ? SUN : SUNRAY,
-    );
+    this.drawSun();
 
     // Ground and grass
     for (let x = 0; x < this.cols; x++) g.put(x, gr, '_', INK);
@@ -400,15 +370,39 @@ export class SolarScene {
       if (this.power > 0.35) this.pulses(this.ac, t * speed, 3, '~');
     }
 
-    if (this.inv) g.blit(this.inv.sp, this.inv.x, gr - this.inv.sp.length, () => INK);
+    if (this.inv) g.blit(INVERTER, this.inv.x, gr - INVERTER.length, () => INK);
     const lit = this.power > 0.7;
     const hs = lit ? this.house.sp : this.house.dark;
     g.blit(hs, this.house.x, gr - hs.length, (ch) => (ch === '#' ? LIT : INK));
 
-    // Readout and labels
+    // Power readout
     const kw = this.power * (4.6 + 0.25 * Math.sin(t * 2.3));
-    g.text(this.kwAt.x, this.kwAt.y, `${kw.toFixed(1)} kW`, this.power > 0.15 ? ELEC : LABEL);
-    for (const l of this.labels) g.text(l.x, l.y, l.s, LABEL);
+    if (this.power > 0.15) g.text(this.kwAt.x, this.kwAt.y, `${kw.toFixed(1)} kW`, ELEC);
+  }
+
+  /** A round sun: a shaded disk (corrected for tall cells) with pulsing rays. */
+  private drawSun() {
+    const g = this.g;
+    const { cx, cy, R } = this.sun;
+    const a = this.aspect;
+    const rx = R / a;
+    for (let y = Math.floor(cy - R); y <= Math.ceil(cy + R); y++)
+      for (let x = Math.floor(cx - rx); x <= Math.ceil(cx + rx); x++) {
+        const d = Math.hypot((x - cx) * a, y - cy) / R;
+        if (d > 1.02) continue;
+        const ch = d < 0.4 ? '@' : d < 0.65 ? '#' : d < 0.85 ? '*' : '+';
+        g.put(x, y, ch, d < 0.65 ? LIT : SUN);
+      }
+    const n = 8;
+    for (let i = 0; i < n; i++) {
+      const th = (i / n) * Math.PI * 2;
+      const c = Math.cos(th);
+      const s = Math.sin(th);
+      const glyph = Math.abs(s) < 0.3 ? '-' : Math.abs(c) < 0.3 ? '|' : c * s > 0 ? '\\' : '/';
+      const pulse = 0.5 + 0.5 * Math.sin(this.t * 2.4 + (i % 2) * Math.PI);
+      const r1 = R + 1 + (i % 2 ? 0.8 : 1.6) * (0.6 + 0.4 * pulse) * (R / 3);
+      for (let r = R + 1; r <= r1; r += 0.7) g.put(cx + (c * r) / a, cy + s * r, glyph, SUNRAY);
+    }
   }
 
   private pulses(path: Cell[], phase: number, spacing: number, glyph: string | null) {

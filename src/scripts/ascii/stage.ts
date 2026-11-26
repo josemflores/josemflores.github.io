@@ -3,9 +3,9 @@
  * Scroll position decides which scene is on screen; scenes are stacked
  * vertically and the "camera" glides from one to the next (slower than the
  * page text, for a little parallax). Elements marked [data-hole] get a blank
- * space carved around them; [data-hole="frame"] also gets an ASCII border.
+ * margin carved around them so the art never touches text.
  */
-import { type Rect, Grid, INK, PALETTE, clamp, smooth } from './common';
+import { type Rect, Grid, PALETTE, clamp, smooth } from './common';
 import { LaunchScene } from './launch';
 import { SolarScene } from './solar';
 
@@ -25,7 +25,6 @@ class Stage {
   private frac = 0;
   private font = '';
   private glyphs = new Map<number, string>();
-  private frames: Rect[] = [];
 
   private launch: LaunchScene;
   private solar = new SolarScene();
@@ -173,10 +172,9 @@ class Stage {
     const narrow = !matchMedia('(min-width: 1024px)').matches;
     const none: Rect = { x0: -9, x1: -9, y0: -9, y1: -9 };
     const title = this.cellsOf('[data-hole="title"]', '[data-scene="launch"]') ?? none;
-    const card = this.cellsOf('[data-hole="frame"]', '[data-scene="solar"]') ?? none;
+    const card = this.cellsOf('[data-hole="card"]', '[data-scene="solar"]') ?? none;
     this.launch.layout(this.cols, this.rows, narrow, title);
-    // The card's border sits one cell outside its blank area.
-    this.solar.layout(this.cols, this.rows, narrow, { x0: card.x0 - 1, x1: card.x1 + 1, y0: card.y0 - 1, y1: card.y1 + 1 });
+    this.solar.layout(this.cols, this.rows, narrow, card, this.cw / this.chh);
     this.render(this.progress());
   }
 
@@ -202,7 +200,6 @@ class Stage {
   private markHoles() {
     const g = this.grid;
     g.mask.fill(0);
-    this.frames = [];
     const c = this.canvas.getBoundingClientRect();
     this.root.querySelectorAll<HTMLElement>('[data-hole]').forEach((el) => {
       const r = el.getBoundingClientRect();
@@ -210,33 +207,7 @@ class Stage {
       const h = this.toCells(r.left - c.left, r.right - c.left, r.top - c.top, r.bottom - c.top, this.frac);
       for (let y = Math.max(0, h.y0); y <= Math.min(g.rows - 1, h.y1); y++)
         for (let x = Math.max(0, h.x0); x <= Math.min(g.cols - 1, h.x1); x++) g.mask[y * g.cols + x] = 1;
-      if (el.dataset.hole === 'frame') this.frames.push(h);
     });
-  }
-
-  private drawFrames() {
-    const g = this.grid;
-    for (const f of this.frames) {
-      const x0 = f.x0 - 1;
-      const x1 = f.x1 + 1;
-      const y0 = f.y0 - 1;
-      const y1 = f.y1 + 1;
-      for (let x = x0 + 1; x < x1; x++) {
-        g.put(x, y0, '-', INK);
-        g.put(x, y1, '-', INK);
-      }
-      for (let y = y0 + 1; y < y1; y++) {
-        g.put(x0, y, '|', INK);
-        g.put(x1, y, '|', INK);
-      }
-      for (const [x, y] of [
-        [x0, y0],
-        [x1, y0],
-        [x0, y1],
-        [x1, y1],
-      ] as const)
-        g.put(x, y, '+', INK);
-    }
   }
 
   // ---------------------------------------------------------------- drawing
@@ -256,7 +227,6 @@ class Stage {
       this.solar.draw(g);
     }
     g.dy = 0;
-    this.drawFrames();
     this.paint();
   }
 
