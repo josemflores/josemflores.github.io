@@ -16,6 +16,8 @@ interface Props {
   ogImage?: string;
   /** Hide site chrome (used by the print-optimized /portfolio page). */
   bare?: boolean;
+  /** Hide only the top navigation bar (the home page hero is full-screen). */
+  noHeader?: boolean;
   class?: string;
 }
 
@@ -25,6 +27,7 @@ const {
   description = SITE.description,
   ogImage = '/og.png',
   bare = false,
+  noHeader = false,
   class: mainClass = 'mx-auto w-full max-w-6xl px-4 sm:px-6',
 } = Astro.props;
 
@@ -83,7 +86,7 @@ const ogUrl = new URL(ogImage, Astro.site);
       class="sr-only z-50 rounded bg-accent px-3 py-2 font-mono text-sm text-on-accent focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
       >Skip to content</a
     >
-    {!bare && <Header />}
+    {!bare && !noHeader && <Header />}
     <main id="main" class={mainClass}>
       <slot />
     </main>

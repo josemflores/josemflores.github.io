@@ -1,6 +1,6 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import Scope from '../components/Scope.astro';
+import LaunchHero from '../components/LaunchHero.astro';
 import ProjectCard from '../components/ProjectCard.astro';
 import SectionHeading from '../components/SectionHeading.astro';
 import ContactLinks from '../components/ContactLinks.astro';
@@ -11,60 +11,12 @@ import { getFeatured, getProjects, partNumbers } from '../lib/projects';
 const featured = await getFeatured(4);
 const all = await getProjects();
 const parts = partNumbers(all);
-const btn =
-  'inline-flex items-center gap-2 rounded-md px-4 py-2.5 font-mono text-sm font-semibold transition focus-visible:outline-offset-4';
 ---
 
-<BaseLayout>
-  <!-- HERO -->
-  <section class="grid items-center gap-10 pt-10 pb-16 sm:pt-16 lg:grid-cols-[1.05fr_1fr] lg:gap-14 lg:pt-20">
-    <div>
-      <p
-        class="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-3 py-1 font-mono text-[11px] tracking-wider text-muted uppercase"
-      >
-        <span class="relative flex size-2" aria-hidden="true">
-          <span class="absolute inline-flex size-full animate-ping rounded-full bg-ok opacity-60"></span>
-          <span class="relative inline-flex size-2 rounded-full bg-ok"></span>
-        </span>
-        Seeking Summer 2027 internships
-      </p>
+<BaseLayout noHeader class="">
+  <LaunchHero />
 
-      <h1 class="mt-6 text-5xl leading-[1.02] font-semibold tracking-tight text-balance sm:text-6xl lg:text-7xl">
-        {SITE.name}
-      </h1>
-      <p class="mt-4 font-mono text-base text-accent sm:text-lg">{SITE.headline}</p>
-      <p class="mt-2 font-mono text-sm text-muted">
-        {SITE.focus}<span class="ml-0.5 inline-block animate-blink text-accent" aria-hidden="true">▌</span>
-      </p>
-
-      <p class="mt-6 max-w-xl leading-relaxed text-pretty">
-        I'm an EE junior with a 4.0 GPA. I design analog circuits and PCBs in KiCad, write synthesizable Verilog for
-        FPGAs, and program ARM Cortex-M4 microcontrollers in C. I'm currently a researcher in UTA's Gong Research
-        Group, working on perovskite photovoltaics.
-      </p>
-
-      <div class="mt-8 flex flex-wrap gap-3">
-        <a href="/projects" class:list={[btn, 'bg-accent text-on-accent shadow-lg shadow-accent/25 hover:bg-accent-strong']}>
-          View Projects <Icon name="arrow" />
-        </a>
-        <a href="/resume" class:list={[btn, 'border border-line bg-surface hover:border-accent hover:text-accent']}>
-          <Icon name="file" /> Resume
-        </a>
-        <a
-          href={SITE.github}
-          class:list={[btn, 'border border-line bg-surface hover:border-accent hover:text-accent']}
-          data-no-print-url
-        >
-          <Icon name="github" /> GitHub
-        </a>
-      </div>
-    </div>
-
-    <div class="lg:pl-4">
-      <Scope />
-    </div>
-  </section>
-
+  <div id="content" class="mx-auto w-full max-w-6xl scroll-mt-4 px-4 pt-20 sm:px-6">
   <!-- KEY SPECS -->
   <section aria-label="Key facts" class="mb-20">
     <dl
@@ -164,4 +116,5 @@ const btn =
       <Icon name="download" /> Print-ready portfolio (save as PDF)
     </a>
   </section>
+  </div>
 </BaseLayout>
