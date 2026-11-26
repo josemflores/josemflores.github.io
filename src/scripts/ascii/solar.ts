@@ -27,6 +27,29 @@ import {
 } from './common';
 
 // --- Sprites -------------------------------------------------------------------
+// Sun outlines. Cells are about twice as tall as wide, so these are twice as
+// wide as they are tall to read as circles.
+const SUN_BIG: Sprite = [
+  '      _______      ',
+  "   .-'       '-.   ",
+  " .'             '. ",
+  '/                 \\',
+  '|                 |',
+  '|                 |',
+  '|                 |',
+  '\\                 /',
+  " '.             .' ",
+  "   '-._______.-'   ",
+];
+const SUN_SMALL: Sprite = [
+  '    _____    ',
+  "  .'     '.  ",
+  ' /         \\ ',
+  '|           |',
+  '|           |',
+  ' \\         / ',
+  "  '._____.'  ",
+];
 /** A tilted panel: `c` cells across, `r` rows deep, on two legs with a back post. */
 function buildPanel(c: number, r: number): string[] {
   const post = r + 3 * c + 1;
@@ -128,7 +151,7 @@ export class SolarScene {
   private power = 0;
 
   private aspect = 0.5; // cell width / cell height
-  private sun = { cx: 0, cy: 0, R: 4 }; // center (cells) and radius (rows)
+  private sun = { cx: 0, cy: 0, R: 4, sp: SUN_BIG as Sprite }; // center (cells), radius (rows), outline
   private panel: string[] = [];
   private panels: Panel[] = [];
   private inv: { x: number } | null = null;
@@ -165,18 +188,20 @@ export class SolarScene {
 
     // Sun: top-left on wide screens; on phones between the card and the band, or in the band.
     // `reach` is how far the rays extend, in rows.
-    const R = narrow ? 3 : 5;
+    const sunSp = narrow ? SUN_SMALL : SUN_BIG;
+    const R = sunSp.length / 2;
     const reach = R + (narrow ? 2.6 : 3.4);
     const reachX = Math.ceil(reach / aspect);
     let startX: number;
     if (!narrow) {
-      this.sun = { cx: reachX + 1, cy: Math.ceil(reach) + 1, R };
+      this.sun = { cx: reachX + 1, cy: Math.ceil(reach) + 1, R, sp: sunSp };
       startX = reachX + 6;
-    } else if (bandTop - (card.y1 + 2) >= reach * 2) {
-      this.sun = { cx: reachX, cy: Math.round(card.y1 + 2 + reach), R };
-      startX = 4;
+    } else if (bandTop - (card.y1 + 1) >= sunSp.length + 2) {
+      // Room under the card: the sun sits there and the array can start at the left edge.
+      this.sun = { cx: reachX, cy: Math.round(card.y1 + 1 + sunSp.length / 2 + 1), R, sp: sunSp };
+      startX = 2;
     } else {
-      this.sun = { cx: reachX, cy: Math.round(bandTop - reach + 2), R };
+      this.sun = { cx: reachX, cy: Math.round(bandTop - reach + 2), R, sp: sunSp };
       startX = reachX * 2 + 1;
     }
 
@@ -189,6 +214,8 @@ export class SolarScene {
     let n = narrow ? 2 : 3;
     while (n > 1 && startX + need(n, true) > right) n--;
     const useInv = startX + need(n, true) <= right;
+    // Never push the house off screen: slide everything left if it still doesn't fit.
+    if (startX + need(n, useInv) > right) startX = Math.max(1, right - need(n, useInv));
 
     this.panels = [];
     let x = startX;
@@ -380,19 +407,12 @@ export class SolarScene {
     if (this.power > 0.15) g.text(this.kwAt.x, this.kwAt.y, `${kw.toFixed(1)} kW`, ELEC);
   }
 
-  /** A round sun: a shaded disk (corrected for tall cells) with pulsing rays. */
+  /** A round sun: just its orange outline (opaque inside, so clouds pass behind) and pulsing rays. */
   private drawSun() {
     const g = this.g;
-    const { cx, cy, R } = this.sun;
+    const { cx, cy, R, sp } = this.sun;
     const a = this.aspect;
-    const rx = R / a;
-    for (let y = Math.floor(cy - R); y <= Math.ceil(cy + R); y++)
-      for (let x = Math.floor(cx - rx); x <= Math.ceil(cx + rx); x++) {
-        const d = Math.hypot((x - cx) * a, y - cy) / R;
-        if (d > 1.02) continue;
-        const ch = d < 0.4 ? '@' : d < 0.65 ? '#' : d < 0.85 ? '*' : '+';
-        g.put(x, y, ch, d < 0.65 ? LIT : SUN);
-      }
+    g.blit(sp, cx - (width(sp) - 1) / 2, cy - (sp.length - 1) / 2, () => SUN);
     const n = 8;
     for (let i = 0; i < n; i++) {
       const th = (i / n) * Math.PI * 2;

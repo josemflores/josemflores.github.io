@@ -58,9 +58,12 @@ class Stage {
   }
 
   async start() {
+    // Wait for the monospace font (preloaded, so this is quick), but never hold the launch long.
     try {
-      await document.fonts.load(`500 13px "JetBrains Mono Variable"`);
-      await document.fonts.ready;
+      await Promise.race([
+        document.fonts.load(`500 13px "JetBrains Mono Variable"`).then(() => document.fonts.ready),
+        new Promise((r) => setTimeout(r, 400)),
+      ]);
     } catch {
       /* fall back to the system monospace */
     }
@@ -85,7 +88,7 @@ class Stage {
     if (!this.animate) {
       // Reduced motion: a still frame on the pad, the solar scene fully powered,
       // and a button to opt in to the animation.
-      this.launch.update(0.5);
+      this.launch.still();
       this.solar.still = true;
       if (this.replay) {
         this.replay.textContent = '▶ launch';

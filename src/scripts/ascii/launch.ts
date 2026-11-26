@@ -33,10 +33,10 @@ import {
 } from './common';
 
 // --- Timeline (seconds) ------------------------------------------------------
-const T_IGN = 1.3; // engines light
-const T_LIFT = 2.8; // clears the mount
-const T_HS = 7.7; // hot staging: booster throttles down, ship lights
-const T_SEP = 8.3; // ship pulls away
+const T_IGN = 0; // engines light the moment the page opens
+const T_LIFT = 0.8; // clears the mount
+const T_HS = 5.7; // hot staging: booster throttles down, ship lights
+const T_SEP = 6.3; // ship pulls away
 const CAM_STOP = 3.2; // camera eases to a stop this long after separation
 export const T_AMB = T_SEP + 2.8; // ambient sky (planes, birds, hint)
 
@@ -210,6 +210,12 @@ export class LaunchScene {
     }
   }
 
+  /** Reduced motion: sit on the pad, engines off. */
+  still() {
+    this.reset();
+    this.t = T_IGN - 0.01;
+  }
+
   reset() {
     this.t = 0;
     this.alt = 0;
@@ -234,7 +240,7 @@ export class LaunchScene {
   private boosterFlame() {
     const t = this.t;
     if (t < T_IGN) return 0;
-    if (t < T_HS) return Math.min(1, (t - T_IGN) / (T_LIFT - T_IGN - 0.3));
+    if (t < T_HS) return Math.min(1, 0.25 + (t - T_IGN) / 0.5);
     return Math.max(0, 1 - (t - T_HS) / 0.35);
   }
 
