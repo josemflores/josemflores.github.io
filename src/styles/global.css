@@ -3,6 +3,8 @@
 
 /* Dark mode follows the data-theme attribute set in BaseLayout (system default + toggle). */
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+/* Short viewports (landscape laptops): tighten text so the ASCII scenes keep their room. */
+@custom-variant short (@media (max-height: 780px));
 
 /* ---------------------------------------------------------------------------
    Design tokens. Components use bg-bg, text-ink, border-line, text-accent …
