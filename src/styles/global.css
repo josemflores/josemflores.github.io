@@ -105,6 +105,13 @@
     font-feature-settings: 'ss01', 'cv01';
   }
 
+  /* The ASCII home page is always white paper, whatever the theme. */
+  html:has([data-stage]),
+  html:has([data-stage]) body {
+    background: #ffffff;
+    color-scheme: light;
+  }
+
   ::selection {
     background: var(--accent);
     color: var(--on-accent);

@@ -1,0 +1,102 @@
+---
+/*
+ * The home page: one sticky ASCII canvas behind a column of full-screen
+ * sections. Scrolling moves the canvas from scene to scene
+ * (src/scripts/ascii/stage.ts). Each section's text is real HTML; the canvas
+ * leaves a blank space around anything marked [data-hole].
+ *
+ * Scenes so far:  1. launch (name + contact)   2. solar (what I'm looking for)
+ */
+import EmailLink from './EmailLink.astro';
+import { SITE } from '../data/site';
+
+const link =
+  'underline decoration-neutral-300 underline-offset-4 transition-colors hover:text-[#a8461a] hover:decoration-current';
+---
+
+<div data-stage class="relative bg-white text-neutral-900">
+  <div class="sticky top-0 h-svh overflow-hidden">
+    <canvas
+      data-stage-canvas
+      class="absolute inset-0 size-full"
+      role="img"
+      aria-label="ASCII art animation. A two-stage rocket lifts off beside its launch tower, the booster separates, and the sky fills with clouds and airplanes. Scrolling down, sunlight streams onto solar panels and current flows through an inverter to light up a house."
+    ></canvas>
+  </div>
+
+  <div class="relative -mt-[100svh]">
+    <!-- Scene 1: launch -->
+    <section data-scene="launch" aria-label="Introduction" class="relative h-svh">
+      <div
+        class="pointer-events-none absolute inset-x-0 top-[6svh] flex justify-center px-4 lg:top-1/2 lg:-translate-y-1/2"
+      >
+        <div data-hole="title" class="pointer-events-auto w-fit text-center font-mono">
+          <h1 class="text-[1.7rem] leading-tight font-bold tracking-tight sm:text-4xl lg:text-5xl">{SITE.name}</h1>
+          <p class="mt-2 text-sm text-neutral-600 sm:text-base">Electrical Engineering · UT Arlington</p>
+          <p class="mt-3 flex flex-wrap justify-center gap-x-4 gap-y-1 text-[13px] text-neutral-800 sm:text-sm">
+            <EmailLink class={link} />
+            <a href={SITE.github} class={link}>github</a>
+            <a href={SITE.linkedin} class={link}>linkedin</a>
+            <a href="/resume.pdf" class={link}>resume</a>
+          </p>
+        </div>
+      </div>
+
+      <a
+        href="#looking"
+        data-launch-hint
+        data-hole
+        hidden
+        class="absolute bottom-3 left-1/2 -translate-x-1/2 font-mono text-xs text-neutral-500 transition-colors hover:text-neutral-900"
+        >scroll ↓</a
+      >
+      <button
+        type="button"
+        data-launch-replay
+        data-hole
+        hidden
+        class="absolute right-4 bottom-3 cursor-pointer font-mono text-xs text-neutral-500 transition-colors hover:text-neutral-900"
+      >
+        ↻ relaunch
+      </button>
+    </section>
+
+    <!-- Transition: the camera glides down from the sky to the solar field -->
+    <div class="h-svh" aria-hidden="true"></div>
+
+    <!-- Scene 2: solar -->
+    <section
+      id="looking"
+      data-scene="solar"
+      aria-labelledby="looking-h"
+      class="relative flex h-svh items-start justify-center px-6 pt-[7svh] lg:items-center lg:justify-end lg:pt-0 lg:pr-[8vw] lg:pb-[16svh]"
+    >
+      <article data-hole="frame" class="w-full max-w-[25rem] text-neutral-800">
+        <h2 id="looking-h" class="font-mono text-lg font-bold tracking-tight text-neutral-900 sm:text-xl">
+          What I'm looking for
+        </h2>
+        <div class="mt-3 space-y-3 text-[14px] leading-relaxed sm:text-[15px]">
+          <p>
+            I'm an Electrical Engineering junior at UT Arlington looking for a Summer 2027 internship in
+            semiconductors, power electronics, or embedded systems.
+          </p>
+          <p>
+            I'm also an undergraduate researcher in UTA's Gong Research Group, where I'm learning to fabricate and
+            test perovskite solar cells: devices that turn light into current, like the panels in this scene.
+          </p>
+          <p>
+            Outside the lab I design PCBs in KiCad, write Verilog for FPGAs, and program ARM Cortex-M4
+            microcontrollers in C. Next summer I want to be at a bench, working on real hardware.
+          </p>
+        </div>
+      </article>
+    </section>
+  </div>
+</div>
+
+<script>
+  import { mountStage } from '../scripts/ascii/stage';
+
+  const root = document.querySelector<HTMLElement>('[data-stage]');
+  if (root) mountStage(root);
+</script>

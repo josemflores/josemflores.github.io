@@ -1,51 +1,36 @@
 /*
- * ASCII launch scene for the home page hero.
- *
- * Everything is drawn into a character grid (one glyph + one color per cell)
- * and painted to a <canvas> about 30 times a second. The timeline:
+ * Scene 1 — the launch.
  *   on the pad → ignition → liftoff → hot staging → separation → calm sky
- * after which clouds drift and airplanes / birds pass by forever.
- *
- * Elements marked [data-hole] (the name block, buttons) punch a blank hole in
- * the grid so the art never draws underneath text.
+ * After that, clouds drift and airplanes / birds pass by forever.
+ * Coordinates are in grid cells of this scene's own frame (row 0 = top).
  */
-
-type Sprite = readonly string[];
-
-// --- Palette -----------------------------------------------------------------
-const PALETTE = [
-  '#ffffff', // 0  (unused: space)
-  '#151515', // 1  INK — outlines
-  '#4b4b4b', // 2  TILE — heat-shield tiles, hot-staging ring
-  '#8db3cc', // 3  FROST — cryogenic frost on the booster
-  '#ffc21f', // 4  FLAME_CORE
-  '#ff8a1f', // 5  FLAME_MID
-  '#e2470f', // 6  FLAME_OUT
-  '#7b7b7b', // 7  SMOKE_DARK
-  '#a5a5a5', // 8  SMOKE
-  '#cdcdcd', // 9  SMOKE_LIGHT
-  '#262626', // 10 CLOUD (near/mid)
-  '#a9a9a9', // 11 CLOUD_FAR
-  '#2f6fb3', // 12 WATER
-  '#b3aa98', // 13 DIRT
-  '#c2c2c2', // 14 TRAIL
-  '#8c8c8c', // 15 FAR_PLANE
-] as const;
-const INK = 1;
-const TILE = 2;
-const FROST = 3;
-const F_CORE = 4;
-const F_MID = 5;
-const F_OUT = 6;
-const SMOKE_D = 7;
-const SMOKE = 8;
-const SMOKE_L = 9;
-const CLOUD = 10;
-const CLOUD_FAR = 11;
-const WATER = 12;
-const DIRT = 13;
-const TRAIL = 14;
-const FAR_PLANE = 15;
+import {
+  type Cloud,
+  type Rect,
+  type Sprite,
+  F_CORE,
+  F_MID,
+  F_OUT,
+  FAR_PLANE,
+  FROST,
+  Grid,
+  INK,
+  DIRT,
+  PARALLAX,
+  SMOKE,
+  SMOKE_D,
+  SMOKE_L,
+  TILE,
+  TRAIL,
+  WATER,
+  clamp,
+  drawCloud,
+  makeCloud,
+  mirror,
+  rnd,
+  seeded,
+  width,
+} from './common';
 
 // --- Timeline (seconds) ------------------------------------------------------
 const T_IGN = 1.3; // engines light
@@ -53,7 +38,7 @@ const T_LIFT = 2.8; // clears the mount
 const T_HS = 7.7; // hot staging: booster throttles down, ship lights
 const T_SEP = 8.3; // ship pulls away
 const CAM_STOP = 3.2; // camera eases to a stop this long after separation
-const T_AMB = T_SEP + 2.8; // ambient sky (planes, birds, hint)
+export const T_AMB = T_SEP + 2.8; // ambient sky (planes, birds, hint)
 
 // --- Sprites -------------------------------------------------------------------
 function buildShip(body: number): string[] {
@@ -78,21 +63,6 @@ function buildTower(h: number): string[] {
 
 const MOUNT: Sprite = ['[==     ==]', '||       ||', '||       ||'];
 
-const CLOUDS: Sprite[] = [
-  ['   .--.', '.-(    ).', '(___.__)__)'],
-  [
-    '         .-~~~~~-.',
-    '  .- ~ ~-(        )_ _',
-    ' /                    ~ -.',
-    '|                          \\',
-    " \\                        .'",
-    '   ~- . ______________ . -~',
-  ],
-  ['       _.-----._', '   .--(         )--.', '  (                 )', "   `-.___________.-'"],
-  ['  .-~~-.', ' (      )~.', " `-.__.-'"],
-  ['     .-------.', ' .--(         )-----.', '(____________________)'],
-];
-
 // Airliner and a small distant jet, both nose-right. Mirrored for left-bound flights.
 const PLANE_BIG: Sprite = [
   ' __',
@@ -102,99 +72,6 @@ const PLANE_BIG: Sprite = [
   '         /_/',
 ];
 const PLANE_SMALL: Sprite = ['_', '\\ \\___.', " >-===-'"];
-
-const MIRROR: Record<string, string> = {
-  '/': '\\',
-  '\\': '/',
-  '(': ')',
-  ')': '(',
-  '<': '>',
-  '>': '<',
-  '[': ']',
-  ']': '[',
-  '`': "'",
-  "'": '`',
-};
-function mirror(sp: Sprite): string[] {
-  const w = width(sp);
-  return sp.map((l) =>
-    l
-      .padEnd(w)
-      .split('')
-      .reverse()
-      .map((c) => MIRROR[c] ?? c)
-      .join(''),
-  );
-}
-function width(sp: Sprite): number {
-  return sp.reduce((m, l) => Math.max(m, l.length), 0);
-}
-
-// --- Small helpers -------------------------------------------------------------
-const rnd = (a: number, b: number) => a + Math.random() * (b - a);
-const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
-function seeded(seed: number) {
-  let s = seed >>> 0;
-  return () => {
-    s = (s + 0x6d2b79f5) >>> 0;
-    let t = s;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-// --- Character grid --------------------------------------------------------------
-class Grid {
-  cols = 0;
-  rows = 0;
-  ch = new Uint16Array(0);
-  co = new Uint8Array(0);
-  mask = new Uint8Array(0);
-
-  resize(cols: number, rows: number) {
-    this.cols = cols;
-    this.rows = rows;
-    this.ch = new Uint16Array(cols * rows).fill(32);
-    this.co = new Uint8Array(cols * rows);
-    this.mask = new Uint8Array(cols * rows);
-  }
-
-  clear() {
-    this.ch.fill(32);
-  }
-
-  put(x: number, y: number, c: string | number, color: number) {
-    const xi = Math.round(x);
-    const yi = Math.round(y);
-    if (xi < 0 || yi < 0 || xi >= this.cols || yi >= this.rows) return;
-    const i = yi * this.cols + xi;
-    if (this.mask[i]) return;
-    this.ch[i] = typeof c === 'number' ? c : c.charCodeAt(0);
-    this.co[i] = color;
-  }
-
-  /** Draw a sprite. With `solid`, spaces between a row's first and last glyph erase what's behind. */
-  blit(sp: Sprite, x0: number, y0: number, color: (c: string) => number, solid = true) {
-    const bx = Math.round(x0);
-    const by = Math.round(y0);
-    for (let r = 0; r < sp.length; r++) {
-      const y = by + r;
-      if (y < 0 || y >= this.rows) continue;
-      const line = sp[r] ?? '';
-      let a = 0;
-      while (a < line.length && line.charAt(a) === ' ') a++;
-      let b = line.length - 1;
-      while (b >= a && line.charAt(b) === ' ') b--;
-      for (let c = a; c <= b; c++) {
-        const g = line.charAt(c);
-        if (g === ' ') {
-          if (solid) this.put(bx + c, y, 32, 0);
-        } else this.put(bx + c, y, g, color(g));
-      }
-    }
-  }
-}
 
 // --- Scene objects -----------------------------------------------------------------
 const SMOKE_P = 0;
@@ -213,19 +90,10 @@ interface Particle {
   k: number;
 }
 
-interface Cloud {
-  sp: Sprite;
-  w: number;
-  h: number;
-  x: number;
-  y: number; // world row (scaled by parallax)
-  layer: 0 | 1 | 2;
-  vx: number;
-}
-
 interface Plane {
   sp: Sprite;
   w: number;
+  h: number;
   x: number;
   y: number; // world row
   vx: number;
@@ -241,26 +109,21 @@ interface Flock {
   phase: number;
 }
 
-const PARALLAX = [0.55, 1, 1.4] as const;
 const RAMP = ' .:-=+*#%@';
-
 const rocketColor = (c: string) => (c === ':' || c === '=' || c === '.' ? TILE : INK);
 const inkColor = () => INK;
 
-// --- The scene --------------------------------------------------------------------
-class LaunchScene {
-  private grid = new Grid();
-  private dpr = 1;
-  private fs = 12;
-  private cw = 7;
-  private chh = 14;
-  private ox = 0;
-  private oy = 0;
-  private font = '';
-  private glyphs = new Map<number, string>();
+export interface LaunchHooks {
+  /** Called when the calm-sky phase starts (true) or the launch is reset (false). */
+  ambient(on: boolean): void;
+}
+
+export class LaunchScene {
+  t = 0;
 
   // layout
-  private narrow = false;
+  private cols = 0;
+  private rows = 0;
   private ship: string[] = [];
   private booster: string[] = [];
   private tower: string[] = [];
@@ -271,12 +134,10 @@ class LaunchScene {
   private towerX = 0;
   private shipTop0 = 0;
   private followFrom = 0;
-  private holeTop = 0;
-  private holeBottom = 0;
+  private title: Rect = { x0: 0, x1: 0, y0: 0, y1: 0 };
   private waterStart = 0;
 
   // state
-  private t = 0;
   private alt = 0;
   private vel = 0;
   private cam = 0;
@@ -286,175 +147,44 @@ class LaunchScene {
   private sepShipTop = 0;
   private sepBoosterTop = 0;
   private settled = false;
-  private ambientShown = false;
+  private ambientOn = false;
   private particles: Particle[] = [];
   private clouds: Cloud[] = [];
   private planes: Plane[] = [];
   private flocks: Flock[] = [];
   private nextPlane = 0;
   private nextFlock = 0;
+  private g!: Grid;
 
-  // loop
-  private raf = 0;
-  private last = 0;
-  private playing = false;
-  private inView = true;
-  private reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  constructor(private hooks: LaunchHooks) {}
 
-  private hint: HTMLElement | null;
-  private replay: HTMLButtonElement | null;
-
-  constructor(
-    private root: HTMLElement,
-    private canvas: HTMLCanvasElement,
-    private ctx: CanvasRenderingContext2D,
-  ) {
-    this.hint = root.querySelector('[data-launch-hint]');
-    this.replay = root.querySelector('[data-launch-replay]');
+  get done() {
+    return this.t >= T_AMB;
   }
-
-  async start() {
-    try {
-      await document.fonts.load(`500 13px "JetBrains Mono Variable"`);
-      await document.fonts.ready;
-    } catch {
-      /* fall back to the system monospace */
-    }
-    this.resize();
-    new ResizeObserver(() => this.resize()).observe(this.root);
-    new IntersectionObserver(([e]) => {
-      this.inView = !!e?.isIntersecting;
-      this.kick();
-    }).observe(this.root);
-
-    this.replay?.addEventListener('click', () => {
-      this.reset();
-      this.playing = true;
-      this.kick();
-    });
-
-    this.reset();
-    if (this.reduced) {
-      // Show a still frame on the pad; the button lets people opt in to motion.
-      this.t = 0.5;
-      this.simulate(0);
-      this.render();
-      if (this.replay) {
-        this.replay.textContent = '▶ launch';
-        this.replay.hidden = false;
-        this.computeHole();
-        this.render();
-      }
-      return;
-    }
-    this.playing = true;
-    this.kick();
-  }
-
-  /** Dev helper: jump the timeline to `seconds` (simulated at 30 fps) and draw it. */
-  seek(seconds: number) {
-    this.playing = false;
-    this.reset();
-    while (this.t < seconds) {
-      this.t += 1 / 30;
-      this.simulate(1 / 30);
-    }
-    this.render();
-  }
-
-  private kick() {
-    if (this.raf || !this.playing || !this.inView) return;
-    this.last = performance.now();
-    this.raf = requestAnimationFrame(this.frame);
-  }
-
-  private frame = (now: number) => {
-    this.raf = 0;
-    if (!this.playing || !this.inView) return;
-    this.raf = requestAnimationFrame(this.frame);
-    if (now - this.last < 32) return; // ~30 fps is plenty for ASCII
-    const dt = Math.min(0.1, (now - this.last) / 1000);
-    this.last = now;
-    this.t += dt;
-    this.simulate(dt);
-    this.render();
-  };
 
   // ---------------------------------------------------------------- layout
-  private resize() {
-    const W = this.root.clientWidth;
-    const H = this.root.clientHeight;
-    if (!W || !H) return;
-    this.dpr = Math.min(2, window.devicePixelRatio || 1);
-    this.fs = clamp(Math.min(H / 60, W / 36), 8, 13.5);
-    this.font = `500 ${this.fs}px "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace`;
-    this.ctx.font = this.font;
-    this.cw = this.ctx.measureText('M').width;
-    this.chh = Math.round(this.fs * 1.2 * 100) / 100;
-    const cols = Math.floor(W / this.cw);
-    const rows = Math.floor(H / this.chh);
-    this.ox = (W - cols * this.cw) / 2;
-    this.oy = (H - rows * this.chh) / 2;
-
-    this.canvas.width = Math.round(W * this.dpr);
-    this.canvas.height = Math.round(H * this.dpr);
-    this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
-    this.ctx.font = this.font;
-    this.ctx.textBaseline = 'top';
-
-    const changed = cols !== this.grid.cols || rows !== this.grid.rows;
-    if (changed) this.grid.resize(cols, rows);
-    this.computeHole();
-    if (changed) {
-      this.layout();
-      this.initClouds();
-    }
-    this.render();
-  }
-
-  private computeHole() {
-    const g = this.grid;
-    g.mask.fill(0);
-    const c = this.canvas.getBoundingClientRect();
-    this.holeTop = 0;
-    this.holeBottom = 0;
-    this.root.querySelectorAll<HTMLElement>('[data-hole]').forEach((el) => {
-      const r = el.getBoundingClientRect();
-      if (!r.width || !r.height) return;
-      const x0 = Math.floor((r.left - c.left - this.ox) / this.cw) - 2;
-      const x1 = Math.ceil((r.right - c.left - this.ox) / this.cw) + 1;
-      const y0 = Math.floor((r.top - c.top - this.oy) / this.chh) - 1;
-      const y1 = Math.ceil((r.bottom - c.top - this.oy) / this.chh);
-      for (let y = Math.max(0, y0); y <= Math.min(g.rows - 1, y1); y++)
-        for (let x = Math.max(0, x0); x <= Math.min(g.cols - 1, x1); x++) g.mask[y * g.cols + x] = 1;
-      if (el.dataset.hole === 'title') {
-        this.holeTop = y0;
-        this.holeBottom = y1;
-      }
-    });
-  }
-
-  private layout() {
-    const { cols, rows } = this.grid;
-    this.narrow = !matchMedia('(min-width: 1024px)').matches;
-    this.ship = buildShip(this.narrow ? 3 : 5);
-    this.booster = buildBooster(this.narrow ? 10 : 15);
+  layout(cols: number, rows: number, narrow: boolean, title: Rect) {
+    const changed = cols !== this.cols || rows !== this.rows;
+    this.cols = cols;
+    this.rows = rows;
+    this.title = title;
+    this.ship = buildShip(narrow ? 3 : 5);
+    this.booster = buildBooster(narrow ? 10 : 15);
     this.G = rows - 3;
     const rocketBottom = this.G - 4; // mount occupies G-3 … G-1
     const boosterTop = rocketBottom - (this.booster.length - 1);
     this.shipTop0 = boosterTop - this.ship.length;
-    this.rocketX = this.narrow ? Math.round(cols / 2) - 2 : Math.max(11, Math.round(cols * 0.18));
+    this.rocketX = narrow ? Math.round(cols / 2) - 2 : Math.max(11, Math.round(cols * 0.18));
     this.towerX = this.rocketX - 8;
-    const towerTop = this.shipTop0 - 3;
-    this.tower = buildTower(this.G - towerTop);
-    const holdRow = this.narrow ? this.holeBottom + 2 : Math.max(2, Math.round(rows * 0.07));
+    this.tower = buildTower(this.G - (this.shipTop0 - 3));
+    // While climbing, the camera holds the nose at this row (below the name on phones).
+    const holdRow = narrow ? title.y1 + 2 : Math.max(2, Math.round(rows * 0.07));
     this.followFrom = Math.max(0, this.shipTop0 - holdRow);
     this.waterStart = Math.max(this.rocketX + 24, Math.round(cols * 0.74));
 
     const r1 = seeded(7);
     this.frost = [];
-    const from = Math.floor(this.booster.length * 0.42);
-    for (let r = from; r < this.booster.length - 2; r++)
+    for (let r = Math.floor(this.booster.length * 0.42); r < this.booster.length - 2; r++)
       for (let c = 2; c <= 6; c++)
         if (r1() < 0.22) this.frost.push({ r, c, g: r1() < 0.6 ? '.' : r1() < 0.5 ? ',' : "'" });
 
@@ -463,32 +193,24 @@ class LaunchScene {
     for (let y = 1; y <= 2; y++)
       for (let x = 0; x < this.waterStart; x++)
         if (r2() < (y === 1 ? 0.16 : 0.08)) this.dirt.push({ x, y, g: r2() < 0.7 ? '.' : ',' });
+
+    if (changed) this.initClouds();
   }
 
   private initClouds() {
-    const { cols, rows } = this.grid;
+    const { cols, rows } = this;
     const n = clamp(Math.round((cols * rows) / 850), 6, 18);
     this.clouds = [];
     for (let i = 0; i < n; i++) {
       const layer: 0 | 1 | 2 = i % 5 === 4 ? 2 : i % 2 ? 1 : 0;
-      const sp = CLOUDS[Math.floor(Math.random() * CLOUDS.length)] ?? CLOUDS[0]!;
-      const cl: Cloud = {
-        sp,
-        w: width(sp),
-        h: sp.length,
-        x: rnd(-10, cols),
-        y: 0,
-        layer,
-        vx: -[0.5, 1.0, 1.6][layer]! * rnd(0.8, 1.25),
-      };
-      // Start with a few clouds high in the sky and the rest waiting above the frame.
-      if (layer !== 2 && i % 3 !== 2) cl.y = rnd(1, Math.max(4, this.shipTop0 - 4));
-      else cl.y = -cl.h - rnd(2, rows * 1.4);
-      this.clouds.push(cl);
+      const c = makeCloud(layer, rnd(-10, cols), 0);
+      // A few clouds start high in the sky; the rest wait above the frame for the climb.
+      c.y = layer !== 2 && i % 3 !== 2 ? rnd(1, Math.max(4, this.shipTop0 - 4)) : -c.h - rnd(2, rows * 1.4);
+      this.clouds.push(c);
     }
   }
 
-  private reset() {
+  reset() {
     this.t = 0;
     this.alt = 0;
     this.vel = 0;
@@ -501,14 +223,11 @@ class LaunchScene {
     this.flocks = [];
     this.nextPlane = T_AMB + rnd(0.5, 2.5);
     this.nextFlock = T_AMB + rnd(5, 9);
-    if (this.ambientShown) {
-      this.ambientShown = false;
-      if (this.hint) this.hint.hidden = true;
-      if (this.replay) this.replay.hidden = true;
-      this.computeHole();
+    if (this.ambientOn) {
+      this.ambientOn = false;
+      this.hooks.ambient(false);
     }
-    if (this.replay) this.replay.textContent = '↻ relaunch';
-    this.initClouds();
+    if (this.cols) this.initClouds();
   }
 
   // ---------------------------------------------------------------- simulation
@@ -551,9 +270,10 @@ class LaunchScene {
     if (Math.random() < n) this.particles.push(make());
   }
 
-  private simulate(dt: number) {
+  update(dt: number) {
+    this.t += dt;
     const t = this.t;
-    const { cols, rows } = this.grid;
+    const { cols, rows } = this;
 
     // Ascent
     if (t >= T_LIFT && !this.sep) {
@@ -603,7 +323,7 @@ class LaunchScene {
       }));
     }
 
-    // Smoke billowing along the ground
+    // Smoke billowing along the ground, or an exhaust trail once airborne
     if (touching) {
       this.emit(130 * bf, dt, () => {
         const side = Math.random() < 0.5 ? -1 : 1;
@@ -698,26 +418,18 @@ class LaunchScene {
       }
       if (c.x + c.w < -1) {
         c.x = cols + rnd(0, 12);
-        if (this.settled) c.y = this.skyRow(c.h) - this.cam * PARALLAX[c.layer];
+        if (this.settled) c.y = rnd(1, Math.max(2, rows - c.h - 2)) - this.cam * PARALLAX[c.layer];
       }
     }
 
     // Ambient traffic
     if (t >= T_AMB) {
-      if (!this.ambientShown) {
-        this.ambientShown = true;
-        if (this.hint) this.hint.hidden = false;
-        if (this.replay) this.replay.hidden = false;
-        this.computeHole();
+      if (!this.ambientOn) {
+        this.ambientOn = true;
+        this.hooks.ambient(true);
       }
-      if (t >= this.nextPlane) {
-        this.spawnPlane();
-        this.nextPlane = t + rnd(4, 9);
-      }
-      if (t >= this.nextFlock) {
-        this.spawnFlock();
-        this.nextFlock = t + rnd(10, 18);
-      }
+      if (t >= this.nextPlane) this.nextPlane = t + (this.spawnPlane() ? rnd(4, 9) : 1);
+      if (t >= this.nextFlock) this.nextFlock = t + (this.spawnFlock() ? rnd(10, 18) : 2);
     }
     for (let i = this.planes.length - 1; i >= 0; i--) {
       const p = this.planes[i]!;
@@ -742,18 +454,31 @@ class LaunchScene {
   /** Once the camera stops, bring every off-screen cloud back into the visible sky band. */
   private settle() {
     this.settled = true;
-    const { cols, rows } = this.grid;
+    const { cols, rows } = this;
     for (const c of this.clouds) {
       const sy = c.y + this.cam * PARALLAX[c.layer];
       if (sy + c.h < 0 || sy > rows) {
-        c.y = this.skyRow(c.h) - this.cam * PARALLAX[c.layer];
+        c.y = rnd(1, Math.max(2, rows - c.h - 2)) - this.cam * PARALLAX[c.layer];
         c.x = cols + rnd(0, cols * 0.9);
       }
     }
   }
 
-  private skyRow(h: number) {
-    return rnd(1, Math.max(2, this.grid.rows - h - 2));
+  /**
+   * A screen row for something `h` rows tall that misses the name block and
+   * every plane / flock already in the sky (so nothing flies into anything).
+   * Returns null when the sky is too busy right now.
+   */
+  private freeRow(h: number, frac: number): number | null {
+    const max = Math.max(3, this.rows * frac);
+    const taken: [number, number][] = [[this.title.y0 - 1, this.title.y1 + 1]];
+    for (const p of this.planes) taken.push([p.y + this.cam - 2, p.y + this.cam + p.h + 1]);
+    for (const f of this.flocks) taken.push([f.y + this.cam - 3, f.y + this.cam + 3]);
+    for (let i = 0; i < 20; i++) {
+      const y = rnd(2, max);
+      if (taken.every(([a, b]) => y + h < a || y > b)) return y;
+    }
+    return null;
   }
 
   private spawnPlane() {
@@ -761,45 +486,41 @@ class LaunchScene {
     const dir = Math.random() < 0.5 ? 1 : -1;
     const base = far ? PLANE_SMALL : PLANE_BIG;
     const sp = dir > 0 ? base : mirror(base);
+    const y = this.freeRow(sp.length, far ? 0.45 : 0.8);
+    if (y === null) return false;
     const w = width(sp);
-    const { cols } = this.grid;
     this.planes.push({
       sp,
       w,
+      h: sp.length,
       far,
-      x: dir > 0 ? -w - 2 : cols + 2,
-      y: this.clearRow(sp.length, far ? 0.45 : 0.8) - this.cam,
+      x: dir > 0 ? -w - 2 : this.cols + 2,
+      y: y - this.cam,
       vx: dir * (far ? rnd(5, 7.5) : rnd(9, 13)),
       emit: 0,
     });
-  }
-
-  /** A random screen row in the top `frac` of the frame where a sprite of height `h` misses the name block. */
-  private clearRow(h: number, frac: number) {
-    const max = Math.max(3, this.grid.rows * frac);
-    let y = rnd(2, max);
-    for (let i = 0; i < 12 && y + h >= this.holeTop - 1 && y <= this.holeBottom + 1; i++) y = rnd(2, max);
-    return y;
+    return true;
   }
 
   private spawnFlock() {
     const dir = Math.random() < 0.5 ? 1 : -1;
-    const { cols } = this.grid;
+    const y = this.freeRow(3, 0.6);
+    if (y === null) return false;
     this.flocks.push({
-      x: dir > 0 ? -12 : cols + 12,
-      y: this.clearRow(3, 0.6) - this.cam,
+      x: dir > 0 ? -12 : this.cols + 12,
+      y: y - this.cam,
       vx: dir * rnd(3.5, 5),
       n: 3 + Math.floor(Math.random() * 3),
       phase: 0,
     });
+    return true;
   }
 
   // ---------------------------------------------------------------- drawing
   private drawPlume(cx: number, top: number, len: number, w0: number, spread: number, level: number, clip: number) {
-    const g = this.grid;
     for (let d = 0; d < len; d++) {
       const y = top + d;
-      if (y >= clip || y >= g.rows) break;
+      if (y >= clip || y > this.rows + 1) break;
       if (y < 0) continue;
       const v = d / len;
       const hw = w0 / 2 + d * spread;
@@ -807,8 +528,7 @@ class LaunchScene {
         const u = Math.abs(x - cx) / (hw + 0.5);
         const k = level * Math.pow(1 - v, 0.75) * (1 - u * u) + (Math.random() - 0.5) * 0.38;
         if (k < 0.1) continue;
-        const gi = Math.min(9, Math.floor(k * 10));
-        g.put(x, y, RAMP.charAt(gi), k > 0.62 ? F_CORE : k > 0.36 ? F_MID : F_OUT);
+        this.g.put(x, y, RAMP.charAt(Math.min(9, Math.floor(k * 10))), k > 0.62 ? F_CORE : k > 0.36 ? F_MID : F_OUT);
       }
     }
   }
@@ -820,7 +540,7 @@ class LaunchScene {
         const f = k / L;
         if (Math.random() < f * 0.5) continue;
         const ch = f < 0.25 ? '#' : f < 0.5 ? '*' : f < 0.75 ? '+' : '-';
-        this.grid.put(cx + side * (3 + k), row, ch, f < 0.3 ? F_CORE : f < 0.6 ? F_MID : F_OUT);
+        this.g.put(cx + side * (3 + k), row, ch, f < 0.3 ? F_CORE : f < 0.6 ? F_MID : F_OUT);
       }
     }
   }
@@ -831,15 +551,14 @@ class LaunchScene {
       for (let k = 0; k < L; k++) {
         const f = k / L;
         const ch = f < 0.25 ? '#' : f < 0.5 ? '*' : f < 0.8 ? '~' : '-';
-        this.grid.put(side < 0 ? x - 1 - k : x + 9 + k, row, ch, f < 0.3 ? F_CORE : f < 0.65 ? F_MID : F_OUT);
+        this.g.put(side < 0 ? x - 1 - k : x + 9 + k, row, ch, f < 0.3 ? F_CORE : f < 0.65 ? F_MID : F_OUT);
       }
     }
   }
 
-  private drawParticles(filter: (k: number) => boolean) {
-    const g = this.grid;
+  private drawParticles(contrails: boolean) {
     for (const p of this.particles) {
-      if (!filter(p.k)) continue;
+      if ((p.k === CONTRAIL_P) !== contrails) continue;
       const f = p.age / p.life;
       let ch = '.';
       let co = SMOKE_L;
@@ -854,7 +573,6 @@ class LaunchScene {
           break;
         case VAPOR_P:
           ch = f < 0.5 ? '~' : '-';
-          co = SMOKE_L;
           break;
         case CONTRAIL_P:
           ch = f < 0.35 ? '=' : f < 0.7 ? '-' : '.';
@@ -865,22 +583,17 @@ class LaunchScene {
           co = SMOKE;
           break;
       }
-      g.put(p.x, p.y + this.cam, ch, co);
+      this.g.put(p.x, p.y + this.cam, ch, co);
     }
   }
 
   private drawClouds(layer: 0 | 1 | 2) {
-    const color = layer === 0 ? () => CLOUD_FAR : () => CLOUD;
-    for (const c of this.clouds) {
-      if (c.layer !== layer) continue;
-      this.grid.blit(c.sp, c.x, c.y + this.cam * PARALLAX[layer], color);
-    }
+    for (const c of this.clouds) if (c.layer === layer) drawCloud(this.g, c, c.y + this.cam * PARALLAX[layer]);
   }
 
   private drawPlanes(far: boolean) {
     for (const p of this.planes) {
-      if (p.far !== far) continue;
-      this.grid.blit(p.sp, p.x, p.y + this.cam, far ? () => FAR_PLANE : inkColor);
+      if (p.far === far) this.g.blit(p.sp, p.x, p.y + this.cam, far ? () => FAR_PLANE : inkColor);
     }
   }
 
@@ -893,39 +606,36 @@ class LaunchScene {
         const up = Math.sin(f.phase * 9 + i * 1.7) > 0;
         const x = f.x - Math.sign(f.vx) * back * 3;
         const y = f.y + this.cam + Math.sign(i - mid) * Math.ceil(back);
-        this.grid.put(x, y, up ? 'v' : '-', INK);
+        this.g.put(x, y, up ? 'v' : '-', INK);
       }
     }
   }
 
   private drawGround() {
-    const g = this.grid;
+    const g = this.g;
     const gy = Math.round(this.G + this.cam);
-    if (gy - 1 > g.rows) return;
+    if (gy - this.tower.length > this.rows + 1) return;
     const shift = Math.floor(this.t * 2);
-    for (let x = 0; x < g.cols; x++) {
+    for (let x = 0; x < this.cols; x++) {
       if (x < this.waterStart) g.put(x, gy, '_', INK);
       else if ((x + shift) % 4 !== 0) g.put(x, gy, '~', WATER);
     }
     for (const d of this.dirt) g.put(d.x, gy + d.y, d.g, DIRT);
     for (let y = 1; y <= 2; y++)
-      for (let x = this.waterStart; x < g.cols; x++)
+      for (let x = this.waterStart; x < this.cols; x++)
         if ((x * 7 + y * 3 - shift * (y === 1 ? -1 : 1)) % 5 === 0) g.put(x, gy + y, '~', WATER);
 
     // Launch tower with its catch arms, and the mount
-    const towerTop = gy - this.tower.length;
-    g.blit(this.tower, this.towerX, towerTop, inkColor);
+    g.blit(this.tower, this.towerX, gy - this.tower.length, inkColor);
     const armRow = Math.round(this.shipTop0 + this.ship.length + 3 + this.cam);
     for (let x = this.towerX + 3; x < this.rocketX; x++) g.put(x, armRow, '=', INK);
     const qdRow = Math.round(this.shipTop0 + this.ship.length - 4 + this.cam);
     for (let x = this.towerX + 3; x < this.rocketX + 1; x++) g.put(x, qdRow, '-', INK);
   }
 
-  private render() {
-    const g = this.grid;
-    if (!g.cols) return;
-    g.clear();
-
+  draw(g: Grid) {
+    if (!this.cols) return;
+    this.g = g;
     const st = this.stages();
     const bf = this.boosterFlame();
     const sf = this.shipFlame();
@@ -935,71 +645,34 @@ class LaunchScene {
     const cx = st.boosterX + 4;
 
     this.drawClouds(0);
-    this.drawParticles((k) => k === CONTRAIL_P);
+    this.drawParticles(true);
     this.drawPlanes(true);
     this.drawClouds(1);
     this.drawPlanes(false);
     this.drawFlocks();
     this.drawGround();
-    this.drawParticles((k) => k !== CONTRAIL_P);
+    this.drawParticles(false);
 
     // Booster flame, mount, booster
-    if (bf > 0 && bottom < g.rows + 2) {
+    if (bf > 0 && bottom < this.rows + 2) {
       const len = 9 + 7 * bf + this.vel / 9 + rnd(-1.5, 1.5);
       const clip = Math.round(ground);
       this.drawPlume(cx, bottom + 1, len, 5, 0.33, bf, clip);
       if (bottom + 1 + len >= clip) this.drawGroundSpray(cx, clip - 1, bf);
     }
     g.blit(MOUNT, this.rocketX - 1, Math.round(this.G - 3 + this.cam), inkColor, false);
-    if (st.boosterTop < g.rows) {
+    if (st.boosterTop < this.rows + 1) {
       g.blit(this.booster, st.boosterX, st.boosterTop, rocketColor);
       for (const f of this.frost) g.put(st.boosterX + f.c, st.boosterTop + f.r, f.g, FROST);
     }
     if (this.t >= T_HS + 0.1 && this.t < T_SEP + 0.25) this.drawVents(st.boosterX, st.boosterTop);
 
     // Ship flame + ship
-    if (sf > 0 && this.sep) this.drawPlume(st.shipX + 4, st.shipTop + shipH, 5 + 3 * sf + rnd(0, 2.5), 3, 0.22, sf, 9999);
+    if (sf > 0 && this.sep)
+      this.drawPlume(st.shipX + 4, st.shipTop + shipH, 5 + 3 * sf + rnd(0, 2.5), 3, 0.22, sf, 9999);
     if (st.shipTop + shipH > 0) g.blit(this.ship, st.shipX, st.shipTop, rocketColor);
 
     this.drawClouds(2);
-    this.paint();
-  }
-
-  private paint() {
-    const { ctx, grid: g } = this;
-    const W = this.canvas.width / this.dpr;
-    const H = this.canvas.height / this.dpr;
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(0, 0, W, H);
-    const dy = (this.chh - this.fs) / 2;
-    let last = -1;
-    for (let y = 0; y < g.rows; y++) {
-      const row = y * g.cols;
-      const py = this.oy + y * this.chh + dy;
-      for (let x = 0; x < g.cols; x++) {
-        const code = g.ch[row + x]!;
-        if (code === 32) continue;
-        const co = g.co[row + x]!;
-        if (co !== last) {
-          ctx.fillStyle = PALETTE[co] ?? '#000';
-          last = co;
-        }
-        let s = this.glyphs.get(code);
-        if (!s) {
-          s = String.fromCharCode(code);
-          this.glyphs.set(code, s);
-        }
-        ctx.fillText(s, this.ox + x * this.cw, py);
-      }
-    }
   }
 }
 
-export function mountLaunchScene(root: HTMLElement) {
-  const canvas = root.querySelector<HTMLCanvasElement>('[data-launch-canvas]');
-  const ctx = canvas?.getContext('2d');
-  if (!canvas || !ctx) return;
-  const scene = new LaunchScene(root, canvas, ctx);
-  void scene.start();
-  if (import.meta.env.DEV) (window as unknown as { __launch: unknown }).__launch = scene;
-}
