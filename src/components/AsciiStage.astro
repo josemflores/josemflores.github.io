@@ -6,9 +6,16 @@
  * leaves a blank space around anything marked [data-hole].
  *
  * Scenes so far:  1. launch (name + contact)   2. solar (what I'm looking for)
+ *                 3. projects (circuit boards + the project list)
+ *
+ * Each scene section snaps into place (see global.css) so a fast scroll can't
+ * skip a scene.
  */
 import EmailLink from './EmailLink.astro';
 import { SITE } from '../data/site';
+import { getProjects } from '../lib/projects';
+
+const projects = await getProjects();
 
 const link =
   'underline decoration-neutral-300 underline-offset-4 transition-colors hover:text-[#a8461a] hover:decoration-current';
@@ -20,13 +27,13 @@ const link =
       data-stage-canvas
       class="absolute inset-0 size-full"
       role="img"
-      aria-label="ASCII art animation. A two-stage rocket lifts off beside its launch tower, the booster separates, and the sky fills with clouds and airplanes. Scrolling down, sunlight streams onto solar panels and current flows through an inverter to light up a house."
+      aria-label="ASCII art animation. A two-stage rocket lifts off beside its launch tower, the booster separates, and the sky fills with clouds and airplanes. Scrolling down, sunlight streams onto solar panels and current flows through an inverter to light up a house. Further down, circuit boards carry current to a live seven-segment clock and a blinking LED."
     ></canvas>
   </div>
 
   <div class="relative -mt-[100svh]">
     <!-- Scene 1: launch -->
-    <section data-scene="launch" aria-label="Introduction" class="relative h-svh">
+    <section data-scene="launch" data-snap aria-label="Introduction" class="relative h-svh">
       <div
         class="pointer-events-none absolute inset-x-0 top-[6svh] flex justify-center px-4 lg:top-1/2 lg:-translate-y-1/2"
       >
@@ -68,6 +75,7 @@ const link =
     <section
       id="looking"
       data-scene="solar"
+      data-snap
       aria-labelledby="looking-h"
       class="relative flex h-svh items-start justify-center px-4 pt-[4svh] sm:px-6 sm:pt-[7svh] lg:items-center lg:pt-0 lg:pb-[30svh]"
     >
@@ -94,6 +102,47 @@ const link =
             microcontrollers in C. Next summer I want to be at a bench, working on real hardware.
           </p>
         </div>
+      </article>
+    </section>
+
+    <!-- Transition: down through the ground, following the cable from the house -->
+    <div class="h-svh" aria-hidden="true"></div>
+
+    <!-- Scene 3: projects -->
+    <section
+      id="projects"
+      data-scene="projects"
+      data-snap
+      aria-labelledby="projects-h"
+      class="relative flex min-h-svh items-start justify-center px-4 pt-[44svh] pb-8 sm:px-6 lg:items-center lg:justify-end lg:py-8 lg:pr-[7vw]"
+    >
+      <!--
+        Phones and tablets: the boards fill the top of the screen and the list sits below
+        (scroll to read it all). Desktop: the list is on the right, boards on the left.
+        The section grows past one screen if the list is taller than the window.
+      -->
+      <article
+        data-hole="projects"
+        class="w-full max-w-[22rem] lg:max-w-[24rem] rounded-2xl border border-sky-200 bg-sky-100 p-5 text-neutral-800 shadow-sm sm:p-6"
+      >
+        <h2 id="projects-h" class="font-mono text-base font-bold tracking-tight text-neutral-900 sm:text-xl">
+          Projects
+        </h2>
+        <ul class="mt-3 space-y-3 sm:space-y-4">
+          {
+            projects.map((p) => (
+              <li>
+                <a
+                  href={`/projects/${p.id}/`}
+                  class="font-mono text-[13.5px] font-semibold text-neutral-900 underline decoration-sky-300 underline-offset-4 transition-colors hover:text-[#a8461a] hover:decoration-current sm:text-sm"
+                >
+                  {p.data.title}
+                </a>
+                <p class="mt-0.5 text-[13px] leading-snug text-neutral-700">{p.data.summary}</p>
+              </li>
+            ))
+          }
+        </ul>
       </article>
     </section>
   </div>

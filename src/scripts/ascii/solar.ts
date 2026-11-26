@@ -5,9 +5,11 @@
  * bus into an inverter, out as AC to a house, and the house lights switch on.
  */
 import {
+  type Cell,
   type Cloud,
   type Rect,
   type Sprite,
+  cellsOf,
   clamp,
   ELEC,
   F_CORE,
@@ -100,37 +102,6 @@ const HOUSE_MED: Sprite = [
 ];
 const unlit = (sp: Sprite) => sp.map((l) => l.replace(/#/g, ' '));
 
-// --- Wires ---------------------------------------------------------------------------
-interface Cell {
-  x: number;
-  y: number;
-  d: string; // direction of travel: > < v ^
-  w: string; // static wire glyph
-}
-
-/** Expand a polyline of grid points into cells, one per step. */
-function cellsOf(pts: [number, number][]): Cell[] {
-  const out: Cell[] = [];
-  for (let i = 0; i < pts.length - 1; i++) {
-    const [ax, ay] = pts[i]!;
-    const [bx, by] = pts[i + 1]!;
-    const sx = Math.sign(bx - ax);
-    const sy = Math.sign(by - ay);
-    if (!sx && !sy) continue;
-    const d = sx > 0 ? '>' : sx < 0 ? '<' : sy > 0 ? 'v' : '^';
-    let x = ax + (i > 0 ? sx : 0);
-    let y = ay + (i > 0 ? sy : 0);
-    for (;;) {
-      out.push({ x, y, d, w: sx ? '-' : '|' });
-      if (x === bx && y === by) break;
-      x += sx;
-      y += sy;
-    }
-  }
-  for (let i = 0; i < out.length - 1; i++) if (out[i]!.d !== out[i + 1]!.d) out[i]!.w = '+';
-  return out;
-}
-
 interface Panel {
   x: number;
   y: number;
@@ -167,6 +138,9 @@ export class SolarScene {
   private house = { x: 0, wall: 3, sp: HOUSE_BIG as Sprite, dark: unlit(HOUSE_BIG) as Sprite };
   private dc: Cell[][] = [];
   private ac: Cell[] = [];
+  private feed: Cell[] = [];
+  /** Column of the cable that continues into the projects scene below. */
+  feedX = 0;
   private grass: { x: number; y: number; g: string }[] = [];
   private clouds: Cloud[] = [];
   private photons: Photon[] = [];
@@ -256,6 +230,12 @@ export class SolarScene {
     if (useInv) x += width(INVERTER) + acLen;
     else x += 2;
     this.house = { x, wall: narrow ? 2 : 3, sp: houseSp, dark: unlit(houseSp) };
+    // A cable leaves the house through the ground and runs down into the next scene.
+    this.feedX = Math.min(cols - 2, x + houseW - (narrow ? 4 : 6));
+    this.feed = cellsOf([
+      [this.feedX, gr],
+      [this.feedX, rows + 1],
+    ]);
 
     // Wiring: each post drops below ground to a DC bus that rises into the inverter
     // (or straight into the house if there's no room for one).
@@ -416,10 +396,12 @@ export class SolarScene {
     // Wires and the current flowing through them
     for (const path of this.dc) for (const c of path) g.put(c.x, c.y, c.w, INK);
     for (const c of this.ac) g.put(c.x, c.y, c.w, INK);
+    for (const c of this.feed) g.put(c.x, c.y, c.w, INK);
     if (this.power > 0.15) {
       const speed = 6 + 6 * this.power;
       this.dc.forEach((path, i) => this.pulses(path, t * speed + i * 1.7, 5, null));
       if (this.power > 0.35) this.pulses(this.ac, t * speed, 3, '~');
+      if (this.power > 0.7) this.pulses(this.feed, t * 9, 5, null);
     }
 
     if (this.inv) g.blit(INVERTER, this.inv.x, gr - INVERTER.length, () => INK);

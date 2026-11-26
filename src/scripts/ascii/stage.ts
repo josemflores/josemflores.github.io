@@ -8,9 +8,11 @@
 import { type Rect, Grid, PALETTE, clamp, smooth } from './common';
 import { LaunchScene } from './launch';
 import { SolarScene } from './solar';
+import { ProjectsScene } from './projects';
 
-/** Scroll distance (in screens) between the launch scene and the solar scene. */
-const SOLAR_AT = 2;
+/** Scroll distance (in screens) from one scene to the next (one screen of scene + one of travel). */
+const SCENE_GAP = 2;
+const SCENES = 3;
 
 class Stage {
   private grid = new Grid();
@@ -28,6 +30,7 @@ class Stage {
 
   private launch: LaunchScene;
   private solar = new SolarScene();
+  private projects = new ProjectsScene();
 
   private raf = 0;
   private last = 0;
@@ -112,11 +115,17 @@ class Stage {
     return -this.root.getBoundingClientRect().top / (this.sticky.clientHeight || 1);
   }
 
+  /**
+   * Where each scene's row 0 sits on screen. Scene k is stacked k screens below
+   * the first; the camera eases from one to the next over SCENE_GAP screens of scroll.
+   */
   private offsets(p: number) {
     const S = this.rows;
-    const D = S * smooth(clamp(p / SOLAR_AT, 0, 1));
+    const q = clamp(p / SCENE_GAP, 0, SCENES - 1);
+    const k = Math.min(Math.floor(q), SCENES - 2);
+    const D = S * (k + smooth(q - k));
     const Di = Math.floor(D);
-    return { frac: D - Di, launchDy: -Di, solarDy: S - Di };
+    return { frac: D - Di, launchDy: -Di, solarDy: S - Di, projectsDy: 2 * S - Di };
   }
 
   private kick() {
@@ -144,6 +153,7 @@ class Stage {
       left -= step;
     }
     this.solar.update(dt, this.offsets(p).solarDy);
+    this.projects.update(dt);
     this.render(p);
   };
 
@@ -178,6 +188,8 @@ class Stage {
     const card = this.cellsOf('[data-hole="card"]', '[data-scene="solar"]') ?? none;
     this.launch.layout(this.cols, this.rows, narrow, title);
     this.solar.layout(this.cols, this.rows, narrow, card, this.cw / this.chh);
+    const list = this.cellsOf('[data-hole="projects"]', '[data-scene="projects"]') ?? none;
+    this.projects.layout(this.cols, this.rows, narrow, list, this.solar.feedX);
     this.render(this.progress());
   }
 
@@ -225,9 +237,13 @@ class Stage {
       g.dy = o.launchDy;
       this.launch.draw(g);
     }
-    if (o.solarDy < this.rows + 1) {
+    if (o.solarDy < this.rows + 1 && o.solarDy > -(this.rows + 2)) {
       g.dy = o.solarDy;
       this.solar.draw(g);
+    }
+    if (o.projectsDy < this.rows + 1) {
+      g.dy = o.projectsDy;
+      this.projects.draw(g);
     }
     g.dy = 0;
     this.paint();

@@ -37,6 +37,11 @@ export const PALETTE = [
   '#4d8b3a', // 20 GRASS
   '#8a8a8a', // 21 LABEL
   '#f5b301', // 22 LIT — windows with the lights on
+  '#2e7d32', // 23 PCB — board outline (solder mask green)
+  '#c0782f', // 24 COPPER — traces and pads
+  '#e0182d', // 25 SEG_ON — lit 7-segment / LED
+  '#e4e4e4', // 26 SEG_OFF — unlit segments
+  '#fb7185', // 27 GLOW — LED light
 ] as const;
 
 export const INK = 1;
@@ -61,6 +66,11 @@ export const ELEC = 19;
 export const GRASS = 20;
 export const LABEL = 21;
 export const LIT = 22;
+export const PCB = 23;
+export const COPPER = 24;
+export const SEG_ON = 25;
+export const SEG_OFF = 26;
+export const GLOW = 27;
 
 // --- Helpers ---------------------------------------------------------------------
 export const rnd = (a: number, b: number) => a + Math.random() * (b - a);
@@ -172,6 +182,51 @@ export class Grid {
       if (g !== ' ') this.put(x + i, y, g, color);
     }
   }
+}
+
+// --- Wires ---------------------------------------------------------------------------
+export interface Cell {
+  x: number;
+  y: number;
+  d: string; // direction of travel: > < v ^
+  w: string; // static wire glyph
+}
+
+/** Expand a polyline of grid points into cells, one per step. */
+export function cellsOf(pts: [number, number][]): Cell[] {
+  const out: Cell[] = [];
+  for (let i = 0; i < pts.length - 1; i++) {
+    const [ax, ay] = pts[i]!;
+    const [bx, by] = pts[i + 1]!;
+    const sx = Math.sign(bx - ax);
+    const sy = Math.sign(by - ay);
+    if (!sx && !sy) continue;
+    const d = sx > 0 ? '>' : sx < 0 ? '<' : sy > 0 ? 'v' : '^';
+    let x = ax + (i > 0 ? sx : 0);
+    let y = ay + (i > 0 ? sy : 0);
+    for (;;) {
+      out.push({ x, y, d, w: sx ? '-' : '|' });
+      if (x === bx && y === by) break;
+      x += sx;
+      y += sy;
+    }
+  }
+  for (let i = 0; i < out.length - 1; i++) if (out[i]!.d !== out[i + 1]!.d) out[i]!.w = '+';
+  return out;
+}
+
+/** Draw current flowing along a wire: a glyph every `spacing` cells, advancing with `phase`. */
+export function drawPulses(g: Grid, path: Cell[], phase: number, spacing: number, color: number, glyph: string | null = null) {
+  const start = ((phase % spacing) + spacing) % spacing;
+  for (let s = start; s < path.length; s += spacing) {
+    const c = path[Math.floor(s)];
+    if (c) g.put(c.x, c.y, glyph ?? c.d, color);
+  }
+}
+
+/** Draw a wire's static glyphs. */
+export function drawWire(g: Grid, path: Cell[], color: number) {
+  for (const c of path) g.put(c.x, c.y, c.w, color);
 }
 
 // --- Clouds ----------------------------------------------------------------------------
