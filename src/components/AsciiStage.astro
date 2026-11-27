@@ -8,8 +8,10 @@
  * Scenes so far:  1. launch (name + contact)   2. solar (what I'm looking for)
  *                 3. projects (circuit boards + the project list)
  *
- * Each scene section snaps into place (see global.css) so a fast scroll can't
- * skip a scene.
+ * Each scene is pinned for a stretch of scroll (a taller section with a sticky
+ * inner screen), and the canvas camera holds on that scene for the same stretch,
+ * so readers get time with each one before the camera glides on. Native scroll,
+ * no snapping or scroll hijacking.
  */
 import EmailLink from './EmailLink.astro';
 import { SITE } from '../data/site';
@@ -33,7 +35,8 @@ const link =
 
   <div class="relative -mt-[100svh]">
     <!-- Scene 1: launch -->
-    <section data-scene="launch" data-snap aria-label="Introduction" class="relative h-svh">
+    <section data-scene="launch" aria-label="Introduction" class="relative h-[150svh]">
+      <div data-screen class="sticky top-0 h-svh">
       <div
         class="pointer-events-none absolute inset-x-0 top-[6svh] flex justify-center px-4 lg:top-1/2 lg:-translate-y-1/2"
       >
@@ -66,6 +69,7 @@ const link =
       >
         ↻ relaunch
       </button>
+      </div>
     </section>
 
     <!-- Transition: the camera glides down from the sky to the solar field -->
@@ -75,13 +79,16 @@ const link =
     <section
       id="looking"
       data-scene="solar"
-      data-snap
       aria-labelledby="looking-h"
-      class="relative flex h-svh items-start justify-center px-4 pt-[4svh] sm:px-6 sm:pt-[7svh] lg:items-center lg:pt-0 lg:pb-[30svh]"
+      class="relative h-[175svh]"
     >
+      <div
+        data-screen
+        class="sticky top-0 flex h-svh items-start justify-center px-4 pt-[4svh] sm:px-6 sm:pt-[7svh] lg:items-center lg:pt-0 lg:pb-[30svh]"
+      >
       <article
         data-hole="card"
-        class="w-full max-w-[25rem] rounded-2xl border border-sky-200 bg-sky-100 p-5 text-neutral-800 shadow-sm sm:p-7 lg:short:max-w-[30rem] lg:short:p-5"
+        class="w-full max-w-[25rem] rounded-2xl border border-neutral-200 bg-neutral-100 p-5 text-neutral-800 shadow-sm sm:p-7 lg:short:max-w-[30rem] lg:short:p-5"
       >
         <h2 id="looking-h" class="font-mono text-base font-bold tracking-tight text-neutral-900 sm:text-xl">
           What I'm looking for
@@ -103,6 +110,7 @@ const link =
           </p>
         </div>
       </article>
+      </div>
     </section>
 
     <!-- Transition: down through the ground, following the cable from the house -->
@@ -112,7 +120,6 @@ const link =
     <section
       id="projects"
       data-scene="projects"
-      data-snap
       aria-labelledby="projects-h"
       class="relative flex min-h-svh items-start justify-center px-4 pt-[44svh] pb-8 sm:px-6 lg:items-center lg:justify-end lg:py-8 lg:pr-[7vw]"
     >
@@ -123,7 +130,7 @@ const link =
       -->
       <article
         data-hole="projects"
-        class="w-full max-w-[22rem] lg:max-w-[24rem] rounded-2xl border border-sky-200 bg-sky-100 p-5 text-neutral-800 shadow-sm sm:p-6"
+        class="w-full max-w-[22rem] lg:max-w-[24rem] rounded-2xl border border-neutral-200 bg-neutral-100 p-5 text-neutral-800 shadow-sm sm:p-6"
       >
         <h2 id="projects-h" class="font-mono text-base font-bold tracking-tight text-neutral-900 sm:text-xl">
           Projects
@@ -134,7 +141,7 @@ const link =
               <li>
                 <a
                   href={`/projects/${p.id}/`}
-                  class="font-mono text-[13.5px] font-semibold text-neutral-900 underline decoration-sky-300 underline-offset-4 transition-colors hover:text-[#a8461a] hover:decoration-current sm:text-sm"
+                  class="font-mono text-[13.5px] font-semibold text-neutral-900 underline decoration-neutral-300 underline-offset-4 transition-colors hover:text-[#a8461a] hover:decoration-current sm:text-sm"
                 >
                   {p.data.title}
                 </a>

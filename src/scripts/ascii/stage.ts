@@ -10,9 +10,8 @@ import { LaunchScene } from './launch';
 import { SolarScene } from './solar';
 import { ProjectsScene } from './projects';
 
-/** Scroll distance (in screens) from one scene to the next (one screen of scene + one of travel). */
-const SCENE_GAP = 2;
-const SCENES = 3;
+/** Scene sections, in page order; the canvas stacks their frames top to bottom. */
+const SCENE_SELECTORS = ['[data-scene="launch"]', '[data-scene="solar"]', '[data-scene="projects"]'];
 
 class Stage {
   private grid = new Grid();
@@ -27,6 +26,8 @@ class Stage {
   private frac = 0;
   private font = '';
   private glyphs = new Map<number, string>();
+  /** Scroll range (px from the top of the stage) over which each scene is pinned. */
+  private holds: { start: number; end: number }[] = [];
 
   private launch: LaunchScene;
   private solar = new SolarScene();
@@ -116,16 +117,42 @@ class Stage {
   }
 
   /**
-   * Where each scene's row 0 sits on screen. Scene k is stacked k screens below
-   * the first; the camera eases from one to the next over SCENE_GAP screens of scroll.
+   * Where each scene's row 0 sits on screen. Scene k's frame is stacked k screens
+   * below the first. While a scene's section is pinned the camera holds on it;
+   * between pinned stretches it eases (smoothstep) to the next scene.
    */
   private offsets(p: number) {
     const S = this.rows;
-    const q = clamp(p / SCENE_GAP, 0, SCENES - 1);
-    const k = Math.min(Math.floor(q), SCENES - 2);
-    const D = S * (k + smooth(q - k));
+    const y = p * (this.sticky.clientHeight || 1);
+    const h = this.holds;
+    let D = Math.max(0, h.length - 1) * S;
+    for (let k = 0; k < h.length; k++) {
+      const cur = h[k]!;
+      const prev = h[k - 1];
+      if (prev && y < cur.start) {
+        const u = clamp((y - prev.end) / Math.max(1, cur.start - prev.end), 0, 1);
+        D = S * (k - 1 + smooth(u));
+        break;
+      }
+      if (y <= cur.end) {
+        D = k * S;
+        break;
+      }
+    }
     const Di = Math.floor(D);
     return { frac: D - Di, launchDy: -Di, solarDy: S - Di, projectsDy: 2 * S - Di };
+  }
+
+  private measureHolds() {
+    const top = this.root.getBoundingClientRect().top;
+    const vh = this.sticky.clientHeight;
+    this.holds = SCENE_SELECTORS.flatMap((sel) => {
+      const sec = this.root.querySelector<HTMLElement>(sel);
+      if (!sec) return [];
+      const r = sec.getBoundingClientRect();
+      const start = r.top - top;
+      return [{ start, end: start + Math.max(0, r.height - vh) }];
+    });
   }
 
   private kick() {
@@ -145,8 +172,10 @@ class Stage {
     this.last = now;
     this.lastP = p;
 
-    // If someone scrolls away mid-launch, fast-forward so the sky above the solar scene is clear.
-    let left = dt * (p > 0.08 && !this.launch.done ? 6 : 1);
+    // If someone scrolls on mid-launch (past the launch's pinned stretch), fast-forward
+    // so the sky above the solar scene is clear.
+    const leaving = p * (this.sticky.clientHeight || 1) > (this.holds[0]?.end ?? 0) + 1;
+    let left = dt * (leaving && !this.launch.done ? 6 : 1);
     while (left > 0) {
       const step = Math.min(left, 0.05);
       this.launch.update(step);
@@ -183,6 +212,7 @@ class Stage {
     if (this.grid.cols !== this.cols || this.grid.rows !== this.rows + 1) this.grid.resize(this.cols, this.rows + 1);
 
     const narrow = !matchMedia('(min-width: 1024px)').matches;
+    this.measureHolds();
     const none: Rect = { x0: -9, x1: -9, y0: -9, y1: -9 };
     const title = this.cellsOf('[data-hole="title"]', '[data-scene="launch"]') ?? none;
     const card = this.cellsOf('[data-hole="card"]', '[data-scene="solar"]') ?? none;
@@ -196,7 +226,9 @@ class Stage {
   /** Cell rect of the blank area around `sel`, measured relative to its scene section. */
   private cellsOf(sel: string, sectionSel: string): Rect | null {
     const el = this.root.querySelector<HTMLElement>(sel);
-    const sec = this.root.querySelector<HTMLElement>(sectionSel);
+    const section = this.root.querySelector<HTMLElement>(sectionSel);
+    // Measure against the scene's pinned screen (if it has one), which may be mid-pin right now.
+    const sec = section?.querySelector<HTMLElement>('[data-screen]') ?? section;
     if (!el || !sec) return null;
     const r = el.getBoundingClientRect();
     const s = sec.getBoundingClientRect();
