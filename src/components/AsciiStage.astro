@@ -5,7 +5,7 @@
  * (src/scripts/ascii/stage.ts). Each section's text is real HTML; the canvas
  * leaves a blank space around anything marked [data-hole].
  *
- * Scenes so far:  1. launch (name + contact)   2. solar (what I'm looking for)
+ * Scenes so far:  1. launch (name + contact)   2. solar (about me)
  *                 3. projects (circuit boards + the project list)
  *                 4. contact (plain text, no art)
  *
@@ -56,7 +56,7 @@ const link =
       </div>
 
       <a
-        href="#looking"
+        href="#about"
         data-launch-hint
         data-hole
         hidden
@@ -80,9 +80,9 @@ const link =
 
     <!-- Scene 2: solar -->
     <section
-      id="looking"
+      id="about"
       data-scene="solar"
-      aria-labelledby="looking-h"
+      aria-labelledby="about-h"
       class="relative h-[175svh]"
     >
       <div
@@ -93,23 +93,24 @@ const link =
         data-hole="card"
         class="w-full max-w-[25rem] rounded-2xl border border-neutral-200 bg-neutral-100 p-5 text-neutral-800 shadow-sm sm:p-7 lg:short:max-w-[30rem] lg:short:p-5"
       >
-        <h2 id="looking-h" class="font-mono text-base font-bold tracking-tight text-neutral-900 sm:text-xl">
-          What I'm looking for
+        <h2 id="about-h" class="font-mono text-base font-bold tracking-tight text-neutral-900 sm:text-xl">
+          About me
         </h2>
         <div
           class="mt-2 space-y-2 text-[13.5px] leading-snug sm:mt-3 sm:space-y-3 sm:text-[15px] sm:leading-relaxed lg:short:mt-2 lg:short:space-y-2 lg:short:text-[14px] lg:short:leading-snug"
         >
           <p>
-            I'm an Electrical Engineering junior at UT Arlington looking for a Summer 2027 internship in
+            I'm an Electrical Engineering junior at UT Arlington
+            <strong class="font-semibold text-neutral-900">looking for a Summer 2027 internship</strong> in
             semiconductors, power electronics, or embedded systems.
           </p>
           <p>
             I'm also an undergraduate researcher in UTA's Gong Research Group, where I'm learning to fabricate and
-            test perovskite solar cells: devices that turn light into current, like the panels in this scene.
+            test perovskite solar cells. I also work on organic solar cells and photodetectors.
           </p>
           <p>
             Outside the lab I design PCBs in KiCad, write Verilog for FPGAs, and program ARM Cortex-M4
-            microcontrollers in C. Next summer I want to be at a bench, working on real hardware.
+            microcontrollers in C.
           </p>
         </div>
       </article>
