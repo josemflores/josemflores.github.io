@@ -34,6 +34,8 @@ class Stage {
   private glyphs = new Map<number, string>();
   /** Scroll range (px from the top of the stage) over which each scene is pinned. */
   private holds: { start: number; end: number }[] = [];
+  /** Camera position in rows (scene k is at k * rows); eases toward the scroll target. */
+  private camD = 0;
 
   private launch: LaunchScene;
   private solar = new SolarScene();
@@ -104,18 +106,31 @@ class Stage {
         this.replay.textContent = '▶ launch';
         this.replay.hidden = false;
       }
-      addEventListener('scroll', () => this.animate || this.render(this.progress()), { passive: true });
-      this.render(this.progress());
+      addEventListener('scroll', () => this.animate || this.renderStill(), { passive: true });
+      this.sync();
+    this.render();
       return;
     }
     this.kick();
+  }
+
+  /**
+   * Reduced motion: no animation, so the launch can't climb out of the way. Once the
+   * reader scrolls past it, swap to the still calm-sky ending instead.
+   */
+  private renderStill() {
+    const leaving = this.progress() * (this.sticky.clientHeight || 1) > (this.holds[0]?.end ?? 0) + 1;
+    if (leaving && !this.launch.done) this.launch.skipToSky();
+    this.sync();
+    this.render();
   }
 
   /** Dev helper: jump the launch timeline to `seconds` and scroll to `p` screens. */
   seek(seconds: number) {
     this.launch.reset();
     while (this.launch.t < seconds) this.launch.update(1 / 30);
-    this.render(this.progress());
+    this.sync();
+    this.render();
   }
 
   private progress() {
@@ -123,11 +138,11 @@ class Stage {
   }
 
   /**
-   * Where each scene's row 0 sits on screen. Scene k's frame is stacked k screens
-   * below the first. While a scene's section is pinned the camera holds on it;
-   * between pinned stretches it eases (smoothstep) to the next scene.
+   * Where the scroll position says the camera should be, in rows. Scene k's frame
+   * is stacked k screens below the first. While a scene's section is pinned the
+   * camera holds on it; between pinned stretches it eases (smoothstep) to the next.
    */
-  private offsets(p: number) {
+  private targetD(p: number) {
     const S = this.rows;
     const y = p * (this.sticky.clientHeight || 1);
     const h = this.holds;
@@ -145,8 +160,22 @@ class Stage {
         break;
       }
     }
+    // The launch always plays: until the rocket has climbed clear of the pad and tower,
+    // the camera stays on it, then glides on to wherever the reader has scrolled.
+    if (this.animate && !this.launch.padClear) D = 0;
+    return D;
+  }
+
+  /** Where each scene's row 0 sits on screen for camera position `D`. */
+  private split(D: number) {
+    const S = this.rows;
     const Di = Math.floor(D);
     return { frac: D - Di, launchDy: -Di, solarDy: S - Di, projectsDy: 2 * S - Di };
+  }
+
+  /** Jump the camera straight to the scroll target (no easing). */
+  private sync() {
+    this.camD = this.targetD(this.progress());
   }
 
   private measureHolds() {
@@ -172,16 +201,22 @@ class Stage {
     if (!this.animate || !this.inView) return;
     this.raf = requestAnimationFrame(this.frame);
     const p = this.progress();
-    const scrolled = Math.abs(p - this.lastP) > 1e-4;
-    if (now - this.last < 32 && !scrolled) return; // ~30 fps unless the page is scrolling
+    const target = this.targetD(p);
+    const moving = Math.abs(p - this.lastP) > 1e-4 || Math.abs(target - this.camD) > 0.01;
+    if (now - this.last < 32 && !moving) return; // ~30 fps unless the camera is moving
     const dt = Math.min(0.1, (now - this.last) / 1000);
     this.last = now;
     this.lastP = p;
 
+    // Ease toward the target: smooth with normal scrolling, and a graceful glide
+    // when the camera is released after waiting on the launch.
+    this.camD += (target - this.camD) * (1 - Math.exp(-dt * 7));
+    if (Math.abs(target - this.camD) < 0.01) this.camD = target;
+
     this.launch.update(dt);
-    this.solar.update(dt, this.offsets(p).solarDy);
+    this.solar.update(dt, this.split(this.camD).solarDy);
     this.projects.update(dt);
-    this.render(p);
+    this.render();
   };
 
   // ---------------------------------------------------------------- layout
@@ -218,7 +253,8 @@ class Stage {
     this.solar.layout(this.cols, this.rows, narrow, card, this.cw / this.chh);
     const list = this.cellsOf('[data-hole="projects"]', '[data-scene="projects"]') ?? none;
     this.projects.layout(this.cols, this.rows, narrow, list, this.solar.feedX);
-    this.render(this.progress());
+    this.sync();
+    this.render();
   }
 
   /** Cell rect of the blank area around `sel`, measured relative to its scene section. */
@@ -256,14 +292,10 @@ class Stage {
   }
 
   // ---------------------------------------------------------------- drawing
-  private render(p: number) {
+  private render() {
     const g = this.grid;
     if (!g.cols) return;
-    // Scrolling on before the launch has finished: jump the launch straight to its
-    // calm-sky ending, so the pad and tower never slide into the solar scene below.
-    const leaving = p * (this.sticky.clientHeight || 1) > (this.holds[0]?.end ?? 0) + 1;
-    if (leaving && !this.launch.done) this.launch.skipToSky();
-    const o = this.offsets(p);
+    const o = this.split(this.camD);
     this.frac = o.frac;
     g.clear();
     this.markHoles();

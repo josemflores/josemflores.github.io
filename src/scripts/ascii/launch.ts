@@ -40,6 +40,11 @@ const T_SEP = 6.3; // ship pulls away
 const CAM_STOP = 3.2; // camera eases to a stop this long after separation
 export const T_AMB = T_SEP + 2.8; // ambient sky (planes, birds, hint)
 const T_CLEAR = T_SEP + 7; // booster has fallen out of view and the exhaust trail has faded
+// Boostback: shortly after separation the booster fires its engines sideways and
+// veers off to the left (seconds after separation).
+const BB_START = 0.7;
+const BB_END = 2.6;
+const BB_ACCEL = 14; // columns / s²
 
 // --- Sprites -------------------------------------------------------------------
 function buildShip(body: number): string[] {
@@ -114,6 +119,20 @@ const RAMP = ' .:-=+*#%@';
 const rocketColor = (c: string) => (c === ':' || c === '=' || c === '.' ? TILE : INK);
 const inkColor = () => INK;
 
+/** How far left (columns) the booster has moved `s` seconds after separation. */
+function boostbackShift(s: number) {
+  if (s <= BB_START) return 0;
+  const burn = Math.min(s, BB_END) - BB_START;
+  const coast = Math.max(0, s - BB_END);
+  return 0.5 * BB_ACCEL * burn * burn + BB_ACCEL * (BB_END - BB_START) * coast;
+}
+
+/** Boostback engine level 0..1 (quick ramp up and down). */
+function boostbackLevel(s: number) {
+  if (s < BB_START || s > BB_END) return 0;
+  return Math.min(1, (s - BB_START) / 0.2, (BB_END - s) / 0.25);
+}
+
 export interface LaunchHooks {
   /** Called when the calm-sky phase starts (true) or the launch is reset (false). */
   ambient(on: boolean): void;
@@ -162,6 +181,11 @@ export class LaunchScene {
   /** The sky is clear: nothing left of the launch that could slide into the next scene. */
   get done() {
     return this.t >= T_CLEAR;
+  }
+
+  /** The pad, tower and ground smoke have scrolled out of this scene's frame. */
+  get padClear() {
+    return this.G - this.tower.length + this.cam > this.rows + 1;
   }
 
   // ---------------------------------------------------------------- layout
@@ -271,8 +295,8 @@ export class LaunchScene {
     return {
       shipTop: Math.round(this.sepShipTop - 4.6 * q * q),
       shipX: this.rocketX,
-      boosterTop: Math.round(this.sepBoosterTop + 3.2 * s * s),
-      boosterX: Math.round(this.rocketX - 0.45 * s * s),
+      boosterTop: Math.round(this.sepBoosterTop + 2.4 * s * s),
+      boosterX: Math.round(this.rocketX - boostbackShift(s)),
     };
   }
 
@@ -380,7 +404,20 @@ export class LaunchScene {
         };
       });
     }
-    if (this.sep && t < T_SEP + 4.5 && t > T_SEP + 0.6) {
+    const bb = this.sep ? boostbackLevel(t - T_SEP) : 0;
+    if (bb > 0) {
+      const ey = st.boosterTop + this.booster.length - 1;
+      this.emit(30 * bb, dt, () => ({
+        x: st.boosterX + 10 + rnd(4, 9),
+        y: ey + rnd(-1, 0.5) - this.cam,
+        vx: rnd(3, 8),
+        vy: rnd(-0.6, 0.6),
+        age: 0,
+        life: rnd(0.8, 1.8),
+        k: EXHAUST_P,
+      }));
+    }
+    if (this.sep && t < T_SEP + BB_START && t > T_SEP + 0.3) {
       this.emit(5, dt, () => {
         const side = Math.random() < 0.5 ? -1 : 1;
         return {
@@ -571,6 +608,18 @@ export class LaunchScene {
     }
   }
 
+  /** Boostback plume: engines push the booster left, so the flame streams out to the right. */
+  private drawBoostback(x: number, row: number, level: number) {
+    for (const dr of [-1, 0]) {
+      const L = Math.round((4 + rnd(3, 8)) * level) - (dr ? 2 : 0);
+      for (let k = 0; k < L; k++) {
+        const f = k / Math.max(1, L);
+        const ch = f < 0.25 ? '#' : f < 0.5 ? '*' : f < 0.8 ? '=' : '-';
+        this.g.put(x + 9 + k, row + dr, ch, f < 0.3 ? F_CORE : f < 0.65 ? F_MID : F_OUT);
+      }
+    }
+  }
+
   private drawParticles(contrails: boolean) {
     for (const p of this.particles) {
       if ((p.k === CONTRAIL_P) !== contrails) continue;
@@ -681,6 +730,8 @@ export class LaunchScene {
       for (const f of this.frost) g.put(st.boosterX + f.c, st.boosterTop + f.r, f.g, FROST);
     }
     if (this.t >= T_HS + 0.1 && this.t < T_SEP + 0.25) this.drawVents(st.boosterX, st.boosterTop);
+    const bb = this.sep ? boostbackLevel(this.t - T_SEP) : 0;
+    if (bb > 0) this.drawBoostback(st.boosterX, st.boosterTop + this.booster.length - 1, bb);
 
     // Ship flame + ship
     if (sf > 0 && this.sep)
