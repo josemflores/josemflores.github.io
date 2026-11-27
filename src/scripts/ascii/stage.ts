@@ -11,7 +11,13 @@ import { SolarScene } from './solar';
 import { ProjectsScene } from './projects';
 
 /** Scene sections, in page order; the canvas stacks their frames top to bottom. */
-const SCENE_SELECTORS = ['[data-scene="launch"]', '[data-scene="solar"]', '[data-scene="projects"]'];
+// The last one (contact) has no art: the camera glides past the boards to blank paper.
+const SCENE_SELECTORS = [
+  '[data-scene="launch"]',
+  '[data-scene="solar"]',
+  '[data-scene="projects"]',
+  '[data-scene="contact"]',
+];
 
 class Stage {
   private grid = new Grid();
@@ -172,15 +178,7 @@ class Stage {
     this.last = now;
     this.lastP = p;
 
-    // If someone scrolls on mid-launch (past the launch's pinned stretch), fast-forward
-    // so the sky above the solar scene is clear.
-    const leaving = p * (this.sticky.clientHeight || 1) > (this.holds[0]?.end ?? 0) + 1;
-    let left = dt * (leaving && !this.launch.done ? 6 : 1);
-    while (left > 0) {
-      const step = Math.min(left, 0.05);
-      this.launch.update(step);
-      left -= step;
-    }
+    this.launch.update(dt);
     this.solar.update(dt, this.offsets(p).solarDy);
     this.projects.update(dt);
     this.render(p);
@@ -261,6 +259,10 @@ class Stage {
   private render(p: number) {
     const g = this.grid;
     if (!g.cols) return;
+    // Scrolling on before the launch has finished: jump the launch straight to its
+    // calm-sky ending, so the pad and tower never slide into the solar scene below.
+    const leaving = p * (this.sticky.clientHeight || 1) > (this.holds[0]?.end ?? 0) + 1;
+    if (leaving && !this.launch.done) this.launch.skipToSky();
     const o = this.offsets(p);
     this.frac = o.frac;
     g.clear();
@@ -273,7 +275,7 @@ class Stage {
       g.dy = o.solarDy;
       this.solar.draw(g);
     }
-    if (o.projectsDy < this.rows + 1) {
+    if (o.projectsDy < this.rows + 1 && o.projectsDy > -(this.rows + 2)) {
       g.dy = o.projectsDy;
       this.projects.draw(g);
     }

@@ -43,7 +43,16 @@ const SUN_BIG: Sprite = [
   " '.             .' ",
   "   '-._______.-'   ",
 ];
-const SUN_SMALL: Sprite = ['   .---.   ', " .'     '. ", '(         )', " '.     .' ", "   '---'   "];
+// Built like the big one ('_' on the top and bottom rows) so it is as tall as it is
+// wide; the old 5-row version read as a squashed oval on phones.
+const SUN_SMALL: Sprite = [
+  '   _____   ',
+  " .'     '. ",
+  '/         \\',
+  '|         |',
+  '\\         /',
+  " '._____.' ",
+];
 
 interface Sun {
   sp: Sprite;
@@ -276,8 +285,9 @@ export class SolarScene {
     const count = skyBottom - skyTop < 3 ? 0 : narrow ? 3 : 5;
     for (let i = 0; i < count; i++) {
       const cl = makeCloud(i % 2 ? 1 : 0, 0, 0, narrow);
-      cl.x = ((i + rnd(0.1, 0.6)) / count) * cols;
       cl.y = this.cloudRow(cl.h);
+      const minX = this.cloudMinX(cl);
+      cl.x = Math.max(minX + 1, ((i + rnd(0.1, 0.6)) / count) * cols);
       cl.vx *= 0.6;
       this.clouds.push(cl);
     }
@@ -293,7 +303,7 @@ export class SolarScene {
     this.t += dt;
     for (const c of this.clouds) {
       c.x += c.vx * dt;
-      if (c.x + c.w < -1) {
+      if (c.x < this.cloudMinX(c)) {
         c.x = this.cols + rnd(0, 10);
         c.y = this.cloudRow(c.h);
       }
@@ -335,9 +345,29 @@ export class SolarScene {
     }
   }
 
+  /**
+   * A row for a cloud `h` tall inside the cloud band, preferring rows clear of the
+   * sun. On phones the band is mostly sun rows, so clouds may share them; those
+   * never reach the sun (see cloudMinX).
+   */
   private cloudRow(h: number) {
     const [a, b] = this.cloudBand;
-    return clamp(rnd(a, b - h), a, Math.max(a, b - h));
+    const pick = () => clamp(rnd(a, b - h), a, Math.max(a, b - h));
+    for (let i = 0; i < 24; i++) {
+      const y = pick();
+      if (!this.inSunRows(y, h)) return y;
+    }
+    return pick();
+  }
+
+  private inSunRows(y: number, h: number) {
+    const { cy, reach } = this.sun;
+    return y + h >= cy - reach - 1 && y <= cy + reach + 1;
+  }
+
+  /** Clouds wrap around before their left edge gets here, so none ever crosses the sun. */
+  private cloudMinX(c: Cloud) {
+    return this.inSunRows(c.y, c.h) ? this.sun.cx + this.sun.reachX + 2 : -c.w - 1;
   }
 
   private spawnPhoton() {

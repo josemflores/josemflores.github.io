@@ -39,6 +39,7 @@ const T_HS = 5.7; // hot staging: booster throttles down, ship lights
 const T_SEP = 6.3; // ship pulls away
 const CAM_STOP = 3.2; // camera eases to a stop this long after separation
 export const T_AMB = T_SEP + 2.8; // ambient sky (planes, birds, hint)
+const T_CLEAR = T_SEP + 7; // booster has fallen out of view and the exhaust trail has faded
 
 // --- Sprites -------------------------------------------------------------------
 function buildShip(body: number): string[] {
@@ -158,8 +159,9 @@ export class LaunchScene {
 
   constructor(private hooks: LaunchHooks) {}
 
+  /** The sky is clear: nothing left of the launch that could slide into the next scene. */
   get done() {
-    return this.t >= T_AMB;
+    return this.t >= T_CLEAR;
   }
 
   // ---------------------------------------------------------------- layout
@@ -208,6 +210,13 @@ export class LaunchScene {
       c.y = layer !== 2 && i % 3 !== 2 ? rnd(1, Math.max(4, this.shipTop0 - 4)) : -c.h - rnd(2, rows * 1.4);
       this.clouds.push(c);
     }
+  }
+
+  /** Jump to the calm-sky ending (rocket gone, ground far below, clouds settled). */
+  skipToSky() {
+    if (this.t < T_IGN) this.t = T_IGN;
+    while (this.t < T_CLEAR) this.update(0.05);
+    this.particles = this.particles.filter((p) => p.k !== SMOKE_P && p.k !== VAPOR_P);
   }
 
   /** Reduced motion: sit on the pad, engines off. */

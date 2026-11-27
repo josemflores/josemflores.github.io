@@ -7,6 +7,7 @@
  *
  * Scenes so far:  1. launch (name + contact)   2. solar (what I'm looking for)
  *                 3. projects (circuit boards + the project list)
+ *                 4. contact (plain text, no art)
  *
  * Each scene is pinned for a stretch of scroll (a taller section with a sticky
  * inner screen), and the canvas camera holds on that scene for the same stretch,
@@ -18,6 +19,8 @@ import { SITE } from '../data/site';
 import { getProjects } from '../lib/projects';
 
 const projects = await getProjects();
+const contactLink =
+  'underline decoration-neutral-300 underline-offset-4 transition-colors hover:text-neutral-900 hover:decoration-current';
 
 const link =
   'underline decoration-neutral-300 underline-offset-4 transition-colors hover:text-[#a8461a] hover:decoration-current';
@@ -151,6 +154,25 @@ const link =
           }
         </ul>
       </article>
+    </section>
+
+    <!-- Contact: plain grey text on white paper -->
+    <section
+      id="contact"
+      data-scene="contact"
+      aria-labelledby="contact-h"
+      class="relative flex h-svh items-center justify-center px-6"
+    >
+      <div data-hole class="text-center font-mono text-neutral-500">
+        <h2 id="contact-h" class="text-2xl font-semibold tracking-tight text-neutral-600 sm:text-3xl">Contact me</h2>
+        <p class="mt-5 flex flex-wrap justify-center gap-x-6 gap-y-2 text-base sm:text-lg">
+          <EmailLink class={contactLink} />
+          <a href={SITE.github} class={contactLink}>github</a>
+          <a href={SITE.linkedin} class={contactLink}>linkedin</a>
+          <a href="/resume.pdf" class={contactLink}>resume</a>
+        </p>
+        <p class="mt-4 text-sm text-neutral-400">{SITE.location}</p>
+      </div>
     </section>
   </div>
 </div>
