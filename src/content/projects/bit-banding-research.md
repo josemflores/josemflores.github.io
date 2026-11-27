@@ -6,6 +6,7 @@ status: in-progress
 tags: [Embedded, Research]
 tools: [C, ARM Cortex-M4, TM4C123GXL]
 featured: false
+github: https://github.com/subhaanelburz/bit-band-research
 # TODO: Jose — add a cover image (poster preview, LaunchPad photo, or results chart) and uncomment:
 # cover: ../../assets/projects/bit-banding-research/cover.jpg
 # coverAlt: TM4C123GXL LaunchPad used for the bit-banding benchmarks
