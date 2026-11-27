@@ -142,12 +142,17 @@ const link =
           {
             projects.map((p) => (
               <li>
-                <a
-                  href={`/projects/${p.id}/`}
-                  class="font-mono text-[13.5px] font-semibold text-neutral-900 underline decoration-neutral-300 underline-offset-4 transition-colors hover:text-[#a8461a] hover:decoration-current sm:text-sm"
-                >
-                  {p.data.title}
-                </a>
+                {/* Each title links to the project's GitHub repo (add `github:` to its Markdown file). */}
+                {p.data.github ? (
+                  <a
+                    href={p.data.github}
+                    class="font-mono text-[13.5px] font-semibold text-neutral-900 underline decoration-neutral-300 underline-offset-4 transition-colors hover:text-[#a8461a] hover:decoration-current sm:text-sm"
+                  >
+                    {p.data.title}
+                  </a>
+                ) : (
+                  <span class="font-mono text-[13.5px] font-semibold text-neutral-900 sm:text-sm">{p.data.title}</span>
+                )}
                 <p class="mt-0.5 text-[13px] leading-snug text-neutral-700">{p.data.summary}</p>
               </li>
             ))
