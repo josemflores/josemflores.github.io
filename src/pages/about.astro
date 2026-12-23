@@ -1,163 +1,91 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import SectionHeading from '../components/SectionHeading.astro';
-import ContactLinks from '../components/ContactLinks.astro';
-import Chip from '../components/Chip.astro';
+import EmailLink from '../components/EmailLink.astro';
 import { EDUCATION, EXPERIENCE, INVOLVEMENT, LANGUAGES, SITE, SKILLS } from '../data/site';
-
-const card = 'rounded-xl border border-line bg-surface p-6';
-const label = 'font-mono text-[11px] tracking-widest text-accent uppercase';
 ---
 
 <BaseLayout
   title="About"
   description="About Jose Perez Flores: EE junior at UT Arlington (4.00 GPA, Materials Science & Engineering minor), coursework, skills, experience, and involvement."
 >
-  <section class="pt-12 sm:pt-16">
-    <SectionHeading index="03" label="About" title="Hi, I'm Jose." as="h1" />
+  <section class="pt-10 pb-8 sm:pt-14">
+    <h1 class="font-mono text-2xl font-bold tracking-tight text-neutral-900 sm:text-3xl">About</h1>
 
-    <div class="grid gap-10 lg:grid-cols-[1.3fr_1fr]">
-      <div class="space-y-4 text-lg leading-relaxed text-pretty" data-reveal>
-        <p>
-          I'm an Electrical Engineering junior at UT Arlington with a 4.00 GPA, a Materials Science and Engineering
-          minor, and President's List (Spring 2026, Fall 2026). I graduate in December 2028. I like work where I can
-          trace a result all the way down to the hardware: a bias point on a transistor, a state machine on an FPGA, or
-          a single store instruction on a Cortex-M4.
-        </p>
-        <p>
-          I've taken a silicon Fuzz Face from a Multisim schematic to a two-board KiCad PCB, written a full-duplex UART
-          in Verilog without vendor IP, and laid out a dual-rail regulator board in KiCad. In Dr. Xiong Gong's research
-          group I spin-coat perovskite films in a glovebox, characterize devices by J-V testing, and contribute to a
-          study of an integrated perovskite solar cell and supercapacitor.
-        </p>
-        <p class="text-muted">
-          <span class="font-mono text-sm text-accent">Looking for →</span> a Summer 2027 internship in semiconductors,
-          power electronics, or embedded systems.
-        </p>
-        <p class="text-sm text-muted">{SITE.workAuth}.</p>
-      </div>
-
-      <aside class:list={[card, 'self-start']} data-reveal>
-        <p class={label}>Education</p>
-        <p class="mt-2 font-semibold">{EDUCATION.school}</p>
-        <p class="text-sm text-muted">{EDUCATION.degree}</p>
-        <p class="text-sm text-muted">{EDUCATION.minor} · {EDUCATION.expected}</p>
-        <dl class="mt-4 grid grid-cols-[6.5rem_1fr] gap-y-2 text-sm">
-          <dt class="font-mono text-xs text-muted">GPA</dt>
-          <dd class="font-semibold">{EDUCATION.gpa}</dd>
-          <dt class="font-mono text-xs text-muted">Standing</dt>
-          <dd>{EDUCATION.credits}</dd>
-          <dt class="font-mono text-xs text-muted">Honors</dt>
-          <dd>{EDUCATION.honors.join(' · ')}</dd>
-          <dt class="font-mono text-xs text-muted">Scholarships</dt>
-          <dd>
-            <ul>{EDUCATION.scholarships.map((s) => <li>{s}</li>)}</ul>
-          </dd>
-        </dl>
-      </aside>
+    <div class="mt-6 space-y-4 text-[15px] leading-relaxed text-neutral-700">
+      <p>
+        I'm an Electrical Engineering junior at UT Arlington with a 4.00 GPA, a Materials Science and Engineering
+        minor, and President's List (Spring 2026, Fall 2026). I expect to graduate in December 2028.
+      </p>
+      <p>
+        I've taken a silicon Fuzz Face from a Multisim schematic to a two-board KiCad PCB, written a full-duplex UART
+        in Verilog without vendor IP, and laid out a dual-rail regulator board in KiCad. In Dr. Xiong Gong's research
+        group I spin-coat perovskite films in a glovebox, characterize devices by J-V testing, and contribute to a
+        study of an integrated perovskite solar cell and supercapacitor.
+      </p>
+      <p>
+        I'm looking for a Summer 2027 internship in semiconductors, power electronics, or embedded systems.{' '}
+        {SITE.workAuth}.
+      </p>
     </div>
-  </section>
 
-  <section aria-labelledby="coursework-h" class="mt-16 grid gap-6 md:grid-cols-2">
-    <div class={card} data-reveal>
-      <h2 id="coursework-h" class={label}>Completed coursework</h2>
-      <ul class="mt-4 grid gap-2">
-        {
-          EDUCATION.coursework.map((c) => (
-            <li class="flex items-center gap-3">
-              <span class="size-1.5 rounded-full bg-accent" aria-hidden="true" />
-              {c}
-            </li>
-          ))
-        }
-      </ul>
-      <h3 class:list={[label, 'mt-6']}>Spring 2027</h3>
-      <ul class="mt-4 grid gap-2">
-        {
-          EDUCATION.upcoming.map((c) => (
-            <li class="flex items-center gap-3">
-              <span class="size-1.5 rounded-full bg-accent" aria-hidden="true" />
-              {c}
-            </li>
-          ))
-        }
-      </ul>
-    </div>
-    <div class={card} data-reveal>
-      <h2 class={label}>Involvement</h2>
-      <ul class="mt-4 grid gap-2">
-        {
-          INVOLVEMENT.map((c) => (
-            <li class="flex items-center gap-3">
-              <span class="size-1.5 rounded-full bg-accent" aria-hidden="true" />
-              {c}
-            </li>
-          ))
-        }
-      </ul>
-      <h3 class:list={[label, 'mt-6']}>Languages</h3>
-      <p class="mt-3 text-sm">{LANGUAGES.join(' · ')}</p>
-    </div>
-  </section>
+    <h2 class="mt-12 font-mono text-lg font-bold text-neutral-900">Education</h2>
+    <p class="mt-3 text-[15px] text-neutral-800">{EDUCATION.school}</p>
+    <p class="text-[15px] text-neutral-700">{EDUCATION.degree}</p>
+    <p class="text-[15px] text-neutral-700">{EDUCATION.minor} · {EDUCATION.expected}</p>
+    <p class="mt-2 text-[15px] text-neutral-700">GPA {EDUCATION.gpa}</p>
+    <p class="text-[15px] text-neutral-700">{EDUCATION.honors.join(' · ')}</p>
+    <ul class="mt-2 list-disc space-y-1 pl-5 text-[15px] text-neutral-700">
+      {EDUCATION.scholarships.map((s) => <li>{s}</li>)}
+    </ul>
 
-  <section aria-labelledby="skills-h" class="mt-16">
-    <SectionHeading label="Skills">
-      <h2 id="skills-h" class="text-3xl font-semibold tracking-tight text-ink">Skills</h2>
-    </SectionHeading>
-    <div class="grid gap-6 md:grid-cols-2">
+    <h2 class="mt-12 font-mono text-lg font-bold text-neutral-900">Coursework</h2>
+    <p class="mt-3 text-[15px] leading-relaxed text-neutral-700">{EDUCATION.coursework.join(' · ')}</p>
+    <p class="mt-2 font-mono text-xs text-neutral-500">Spring 2027</p>
+    <p class="mt-1 text-[15px] leading-relaxed text-neutral-700">{EDUCATION.upcoming.join(' · ')}</p>
+
+    <h2 class="mt-12 font-mono text-lg font-bold text-neutral-900">Skills</h2>
+    <dl class="mt-4 space-y-3 text-[15px] text-neutral-700">
       {
         SKILLS.map((g) => (
-          <div class={card} data-reveal>
-            <h3 class={label}>{g.group}</h3>
-            <ul class="mt-4 flex flex-wrap gap-1.5">
-              {g.items.map((s) => (
-                <Chip class="text-[12px] text-ink">{s}</Chip>
-              ))}
-            </ul>
+          <div>
+            <dt class="font-mono text-xs text-neutral-500">{g.group}</dt>
+            <dd class="mt-1">{g.items.join(' · ')}</dd>
           </div>
         ))
       }
-    </div>
-  </section>
+      <div>
+        <dt class="font-mono text-xs text-neutral-500">Languages</dt>
+        <dd class="mt-1">{LANGUAGES.join(' · ')}</dd>
+      </div>
+    </dl>
 
-  <section aria-labelledby="exp-h" class="mt-16">
-    <SectionHeading label="Experience">
-      <h2 id="exp-h" class="text-3xl font-semibold tracking-tight text-ink">Work &amp; teaching</h2>
-    </SectionHeading>
-    <ol class="grid gap-4">
+    <h2 class="mt-12 font-mono text-lg font-bold text-neutral-900">Work and teaching</h2>
+    <ol class="mt-4 space-y-6">
       {
         EXPERIENCE.map((e) => (
-          <li class:list={[card, 'grid gap-2 md:grid-cols-[16rem_1fr]']} data-reveal>
-            <div>
-              <p class="font-semibold">{e.role}</p>
-              <p class="text-sm text-muted">{e.org}</p>
-              {e.dates && <p class="mt-1 font-mono text-[11px] text-muted">{e.dates}</p>}
-            </div>
-            <ul class="space-y-1.5 text-sm text-muted">
+          <li>
+            <p class="font-mono text-xs text-neutral-500">{e.dates}</p>
+            <p class="mt-1 font-semibold text-neutral-900">{e.role}</p>
+            <p class="text-[15px] text-neutral-600">{e.org}</p>
+            <ul class="mt-2 list-disc space-y-1 pl-5 text-[15px] leading-relaxed text-neutral-700">
               {e.points.map((p) => (
-                <li class="flex gap-3">
-                  <span class="mt-2.5 h-px w-3 shrink-0 bg-accent" aria-hidden="true" />
-                  <span>{p}</span>
-                </li>
+                <li>{p}</li>
               ))}
             </ul>
           </li>
         ))
       }
     </ol>
-  </section>
 
-  <section id="contact" aria-labelledby="contact-h" class="mt-16 scroll-mt-24" data-reveal>
-    <SectionHeading label="Contact">
-      <h2 id="contact-h" class="text-3xl font-semibold tracking-tight text-ink">Contact</h2>
-    </SectionHeading>
-    <ContactLinks />
-    <p class="mt-8 font-mono text-sm text-muted">
-      <a href="/" class="text-accent hover:underline hover:underline-offset-4">← Home</a>
-      <span aria-hidden="true"> · </span>
-      <a href="/projects" class="text-accent hover:underline hover:underline-offset-4">Projects</a>
-      <span aria-hidden="true"> · </span>
-      <a href="/research" class="text-accent hover:underline hover:underline-offset-4">Research</a>
+    <h2 class="mt-12 font-mono text-lg font-bold text-neutral-900">Involvement</h2>
+    <p class="mt-3 text-[15px] leading-relaxed text-neutral-700">{INVOLVEMENT.join(' · ')}</p>
+
+    <h2 id="contact" class="mt-12 scroll-mt-8 font-mono text-lg font-bold text-neutral-900">Contact</h2>
+    <p class="mt-3 flex flex-wrap gap-x-4 gap-y-1 font-mono text-sm">
+      <EmailLink class="site-link" />
+      <a href={SITE.github} class="site-link">github</a>
+      <a href={SITE.linkedin} class="site-link">linkedin</a>
     </p>
+    <p class="mt-2 font-mono text-sm text-neutral-500">{SITE.location}</p>
   </section>
 </BaseLayout>

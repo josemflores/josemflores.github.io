@@ -71,29 +71,10 @@ I implemented the SRAM single-bit RMW benchmark in C and collected SysTick cycle
 
 The benchmark is a single-bit RMW loop in SRAM, timed with SysTick on the TM4C123GXL. Interrupt contention is injected so a competing handler writes the same word. Lost or failed updates are counted over 1 million iterations; cycle cost is reported per 32-bit write.
 
-<figure class="tech-figure">
-  <svg viewBox="0 0 720 280" role="img" aria-labelledby="bb-res-title bb-res-desc">
-    <title id="bb-res-title">Bit-banding versus unprotected read-modify-write</title>
-    <desc id="bb-res-desc">Bit-banding had 0 failed updates per million iterations and about 851 cycles per 32-bit write. Unprotected RMW lost about 300 updates per million and took about 16 cycles per 32-bit write.</desc>
-    <text class="ink" x="24" y="32" font-family="ui-monospace, monospace" font-size="13" font-weight="700">Measured tradeoff · SysTick on TM4C123GXL</text>
-    <text class="ink" x="24" y="68" font-family="ui-monospace, monospace" font-size="11">Failed / lost updates per 1M iterations</text>
-    <text class="ink" x="24" y="96" font-family="ui-monospace, monospace" font-size="12">bit-band</text>
-    <rect class="bar-ok" x="120" y="82" width="8" height="18"></rect>
-    <text class="ink" x="136" y="96" font-family="ui-monospace, monospace" font-size="12">0</text>
-    <text class="ink" x="24" y="126" font-family="ui-monospace, monospace" font-size="12">RMW</text>
-    <rect class="bar-accent" x="120" y="112" width="300" height="18"></rect>
-    <text class="ink" x="428" y="126" font-family="ui-monospace, monospace" font-size="12">~300</text>
-    <text class="ink" x="24" y="168" font-family="ui-monospace, monospace" font-size="11">Cycles per 32-bit write</text>
-    <text class="ink" x="24" y="196" font-family="ui-monospace, monospace" font-size="12">bit-band</text>
-    <rect class="bar-accent" x="120" y="182" width="340" height="18"></rect>
-    <text class="ink" x="468" y="196" font-family="ui-monospace, monospace" font-size="12">~851</text>
-    <text class="ink" x="24" y="226" font-family="ui-monospace, monospace" font-size="12">RMW</text>
-    <rect class="bar-ok" x="120" y="212" width="16" height="18"></rect>
-    <text class="ink" x="144" y="226" font-family="ui-monospace, monospace" font-size="12">~16</text>
-    <text class="ink" x="24" y="260" font-family="ui-monospace, monospace" font-size="11">Atomicity vs. cycle cost, same SRAM word, interrupt contention.</text>
-  </svg>
-  <figcaption>Bit-banding: 0 failed updates and ~851 cycles per 32-bit write. Unprotected RMW: ~300 lost updates per 1M and ~16 cycles.</figcaption>
-</figure>
+| Method | Failed / lost updates per 1M | Cycles per 32-bit write |
+| --- | --- | --- |
+| Bit-banding | 0 | ~851 |
+| Unprotected RMW | ~300 | ~16 |
 
 ## Results / What I Learned
 

@@ -1,25 +1,5 @@
 /* Small, dependency-free behaviors shared by every page. */
 
-// --- Theme toggle -----------------------------------------------------------
-function setTheme(theme: 'light' | 'dark') {
-  document.documentElement.dataset.theme = theme;
-  try {
-    localStorage.setItem('theme', theme);
-  } catch {
-    /* private mode: ignore */
-  }
-  document.querySelectorAll<HTMLButtonElement>('[data-theme-toggle]').forEach((btn) => {
-    btn.setAttribute('aria-pressed', String(theme === 'dark'));
-  });
-}
-
-document.querySelectorAll<HTMLButtonElement>('[data-theme-toggle]').forEach((btn) => {
-  btn.setAttribute('aria-pressed', String(document.documentElement.dataset.theme === 'dark'));
-  btn.addEventListener('click', () => {
-    setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
-  });
-});
-
 // --- Email: assembled at runtime to keep it out of static markup -------------
 document.querySelectorAll<HTMLAnchorElement>('[data-email]').forEach((a) => {
   const rev = (s: string) => s.split('').reverse().join('');
