@@ -1,27 +1,20 @@
 ---
-import ContactLinks from './ContactLinks.astro';
+import EmailLink from './EmailLink.astro';
 import { SITE } from '../data/site';
 
-const built = new Date().toISOString().slice(0, 10);
+const link =
+  'site-link';
 ---
 
-<footer class="mt-24 border-t border-line bg-surface/60 print:hidden">
-  <div class="mx-auto grid max-w-6xl gap-8 px-4 py-10 sm:px-6 md:grid-cols-[1fr_auto] md:items-end">
-    <div>
-      <p class="font-mono text-xs tracking-widest text-accent uppercase">// Get in touch</p>
-      <p class="mt-2 max-w-md text-lg font-medium text-balance">
-        Looking for Summer 2027 internships in semiconductors, power electronics, and embedded systems.
-      </p>
-      <ContactLinks class="mt-5" />
-    </div>
-    <div class="font-mono text-xs leading-relaxed text-muted md:text-right">
-      <p>© {new Date().getFullYear()} {SITE.name}</p>
-      <p>Built with Astro + Tailwind · rev {built}</p>
-      <p>
-        <a href="/portfolio" class="underline decoration-line underline-offset-4 hover:text-accent"
-          >Print-ready portfolio (PDF)</a
-        >
-      </p>
-    </div>
+<footer class="mt-20 border-t border-neutral-200 print:hidden">
+  <div class="mx-auto max-w-3xl px-4 py-10 font-mono text-sm text-neutral-600 sm:px-6">
+    <p class="flex flex-wrap gap-x-4 gap-y-1">
+      <EmailLink class={link} />
+      <a href={SITE.github} class={link}>github</a>
+      <a href={SITE.linkedin} class={link}>linkedin</a>
+      <a href="/resume" class={link}>resume</a>
+      <a href="/portfolio" class={link}>portfolio pdf</a>
+    </p>
+    <p class="mt-3 text-neutral-500">{SITE.location}</p>
   </div>
 </footer>

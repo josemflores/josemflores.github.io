@@ -10,10 +10,8 @@ import { SITE } from '../data/site';
 
 interface Props {
   title?: string;
-  /** Use this exact <title> (also the default filename when saving as PDF). */
   rawTitle?: string;
   description?: string;
-  /** Absolute or root-relative path to a 1200×630 image. */
   ogImage?: string;
   /** Hide site chrome (the full-screen home page and the print-optimized /portfolio page). */
   bare?: boolean;
@@ -26,7 +24,7 @@ const {
   description = SITE.description,
   ogImage = '/og.png',
   bare = false,
-  class: mainClass = 'mx-auto w-full max-w-6xl px-4 sm:px-6',
+  class: mainClass = 'mx-auto w-full max-w-3xl px-4 sm:px-6',
 } = Astro.props;
 
 const fullTitle = rawTitle ?? (title ? `${title} · ${SITE.name}` : SITE.title);
@@ -47,8 +45,7 @@ const ogUrl = new URL(ogImage, Astro.site);
     <link rel="sitemap" href="/sitemap-index.xml" />
     <link rel="preload" href={plexLatin} as="font" type="font/woff2" crossorigin />
     <link rel="preload" href={monoLatin} as="font" type="font/woff2" crossorigin />
-    <meta name="theme-color" content="#f5f3ec" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#0c0f11" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#ffffff" />
 
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content={SITE.name} />
@@ -62,27 +59,11 @@ const ogUrl = new URL(ogImage, Astro.site);
     <meta name="twitter:title" content={fullTitle} />
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={ogUrl} />
-
-    <!-- Set theme before first paint to avoid a flash. -->
-    <script is:inline>
-      (() => {
-        const d = document.documentElement;
-        d.classList.add('js');
-        let t = null;
-        try {
-          t = localStorage.getItem('theme');
-        } catch {}
-        if (t !== 'light' && t !== 'dark') {
-          t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-        }
-        d.dataset.theme = t;
-      })();
-    </script>
   </head>
-  <body class="min-h-dvh font-sans text-ink antialiased">
+  <body class="min-h-dvh bg-white font-sans text-neutral-900 antialiased">
     <a
       href="#main"
-      class="sr-only z-50 rounded bg-accent px-3 py-2 font-mono text-sm text-on-accent focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
+      class="sr-only z-50 bg-[#a8461a] px-3 py-2 font-mono text-sm text-white focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
       >Skip to content</a
     >
     {!bare && <Header />}

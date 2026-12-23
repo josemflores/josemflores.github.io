@@ -1,0 +1,28 @@
+---
+import { NAV } from '../data/site';
+
+interface Props {
+  class?: string;
+}
+const { class: cls = '' } = Astro.props;
+const path = Astro.url.pathname.replace(/\/$/, '') || '/';
+const isActive = (href: string) =>
+  href === '/' ? path === '/' : path === href || path.startsWith(`${href}/`);
+---
+
+<nav aria-label="Site" class:list={['flex flex-wrap items-baseline gap-x-2 gap-y-1 font-mono text-[13px] text-neutral-800 sm:text-sm', cls]}>
+  {
+    NAV.map((item, i) => (
+      <>
+        {i > 0 && <span aria-hidden="true" class="text-neutral-400">·</span>}
+        <a
+          href={item.href}
+          aria-current={isActive(item.href) ? 'page' : undefined}
+          class="site-link aria-[current=page]:text-neutral-900 aria-[current=page]:decoration-neutral-900"
+        >
+          {item.label.toLowerCase()}
+        </a>
+      </>
+    ))
+  }
+</nav>

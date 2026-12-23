@@ -23,11 +23,11 @@ export const SITE = {
 };
 
 export const NAV = [
-  { href: '/', label: 'Home' },
-  { href: '/projects', label: 'Projects' },
-  { href: '/research', label: 'Research' },
-  { href: '/about', label: 'About' },
-  { href: '/resume', label: 'Resume' },
+  { href: '/', label: 'home' },
+  { href: '/projects', label: 'projects' },
+  { href: '/research', label: 'research' },
+  { href: '/about', label: 'about' },
+  { href: '/resume', label: 'resume' },
 ] as const;
 
 export const STATS = [
