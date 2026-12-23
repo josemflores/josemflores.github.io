@@ -1,6 +1,7 @@
 /**
  * Site-wide content that isn't a project. Edit here; layouts read from it.
  * Privacy: never add a phone number or street address / ZIP to this file.
+ * Source of truth for bio facts: public/resume.pdf (Dec 23, 2026).
  */
 export const SITE = {
   name: 'Jose Perez Flores',
@@ -8,7 +9,7 @@ export const SITE = {
   url: 'https://josemflores.github.io',
   title: 'Jose Perez Flores — Electrical Engineering @ UT Arlington',
   description:
-    'Electrical Engineering junior at UT Arlington (4.0 GPA) building hardware: analog circuits, PCBs, FPGA/HDL, and embedded systems. Seeking semiconductor, power electronics, and embedded internships.',
+    'Electrical Engineering junior at UT Arlington (4.00 GPA, Materials Science & Engineering minor) building hardware: analog circuits, PCBs, FPGA/HDL, and embedded systems. Seeking semiconductor, power electronics, and embedded internships.',
   headline: 'Electrical Engineering @ UT Arlington',
   focus: 'Semiconductors · Power electronics · Embedded systems',
   location: 'Fort Worth / Dallas, TX',
@@ -22,6 +23,7 @@ export const SITE = {
 };
 
 export const NAV = [
+  { href: '/', label: 'Home' },
   { href: '/projects', label: 'Projects' },
   { href: '/research', label: 'Research' },
   { href: '/about', label: 'About' },
@@ -29,8 +31,8 @@ export const NAV = [
 ] as const;
 
 export const STATS = [
-  { value: '4.0', label: 'GPA', note: 'President’s & Dean’s List' },
-  { value: '61', label: 'Credit hrs', note: 'Junior standing' },
+  { value: '4.00', label: 'GPA', note: 'President’s & Dean’s List' },
+  { value: 'MSE', label: 'Minor', note: 'Materials Science & Eng.' },
   { value: '5th', label: 'HackUTA 2026', note: '24-hour hackathon' },
   { value: '2', label: 'Research groups', note: 'Gong Group · ACM' },
 ] as const;
@@ -38,66 +40,77 @@ export const STATS = [
 export const EDUCATION = {
   school: 'The University of Texas at Arlington',
   degree: 'B.S. Electrical Engineering',
-  expected: 'Expected Fall 2028',
-  gpa: '4.0 / 4.0',
-  credits: '61 credit hours completed (junior standing)',
-  honors: ['President’s List', 'College of Engineering Dean’s List'],
+  minor: 'Minor in Materials Science and Engineering',
+  expected: 'Expected Dec 2028',
+  gpa: '4.00 / 4.00',
+  credits: 'Junior standing',
+  honors: [
+    'President’s List (Spring 2026, Fall 2026)',
+    'College of Engineering Dean’s List',
+  ],
   scholarships: [
     'Maverick Scholarship ($8,000/yr, renewable)',
     'Samuel Quinn EE Scholarship ($2,200/yr, renewable)',
   ],
   coursework: [
-    'Embedded Systems',
-    'Circuit Analysis',
-    'Digital Circuits & Systems',
-    'Passive and Active Devices',
-    'Electronics',
+    'Electronics I',
+    'Active and Passive Devices',
+    'Modern Physics',
+    'Digital Circuits and Systems',
+  ],
+  upcoming: [
+    'Organic Photonics and Electronics',
+    'Electromagnetics',
+    'Circuit Analysis II',
+    'Signals and Systems',
   ],
 };
 
 export const SKILLS = [
   {
-    group: 'Hardware & HDL',
+    group: 'Hardware & EDA',
     items: [
-      'Verilog',
-      'VHDL',
       'KiCad PCB design',
       'LTspice',
       'Multisim',
       'Xilinx Vivado',
       'Intel Quartus',
       'FPGA (Artix-7, MAX 10)',
-      'Schematic capture',
-      'Computer architecture',
-      'Power electronics',
     ],
   },
   {
-    group: 'Programming & Platforms',
+    group: 'Programming & HDL',
     items: [
       'C',
       'C++',
       'Python (PCAP certified)',
       'MATLAB',
-      'ARM Cortex-M4 (TM4C123)',
-      'Arduino',
-      'ESP32',
       'LabVIEW',
-      'Git / GitHub',
+      'Verilog',
+      'VHDL',
+      'Git',
     ],
+  },
+  {
+    group: 'Microcontrollers',
+    items: ['ARM Cortex-M4 (TM4C123)', 'MSP430', 'ESP32', 'Arduino'],
   },
   {
     group: 'Lab & Test',
     items: [
-      'Oscilloscopes',
-      'Function generators',
-      'DMMs',
-      'Through-hole soldering',
+      'Spin coating',
+      'Glovebox',
+      'J-V testing',
+      'Oscilloscope',
+      'Function generator',
+      'DMM',
       'SMD soldering',
       'PCB milling',
     ],
   },
 ] as const;
+
+export const LANGUAGES = ['English', 'Spanish'] as const;
 
 export const EXPERIENCE = [
   {
@@ -105,30 +118,25 @@ export const EXPERIENCE = [
     org: 'The University of Texas at Arlington',
     dates: 'Aug 2026 – Present',
     points: [
-      'Lead weekly Peer-Led Team Learning sessions on integration techniques, sequences, and series.',
-      'Coordinate with Math Department faculty to align problem sets with student pace.',
+      'Lead weekly 9-student PLTL sessions on integration, sequences, and series.',
+      'Align problem sets with Math faculty so sessions track the course pace.',
     ],
-  },
-  {
-    role: 'Peer Tutor',
-    org: 'The University of Texas at Arlington',
-    dates: '',
-    // TODO: Jose — add dates and subjects for peer tutoring.
-    points: ['Tutor fellow students in math and engineering coursework.'],
   },
   {
     role: 'Computer Technician Intern',
     org: 'Northwest Independent School District',
     dates: 'Aug 2024 – Aug 2025 · May 2026 – Aug 2026',
     points: [
-      'Resolved 1,000+ tickets across hardware diagnostics and software troubleshooting.',
-      'Raised campus faculty satisfaction ratings 10% by refining support protocols and building a centralized IT knowledge base.',
+      'Resolved 1,000+ hardware and software tickets.',
+      'Raised faculty satisfaction 10% by refining support protocols.',
+      'Tracked device inventory in an Excel log.',
     ],
   },
 ] as const;
 
 export const INVOLVEMENT = [
+  'HackUTA 2026 — 5th place (Ohmyssey)',
   'IEEE Student Member',
-  'ACM at UTA — Undergraduate Researcher',
-  'AutonoBots UTA — Robotics',
+  'ACM at UTA',
+  'AutonoBots UTA',
 ] as const;

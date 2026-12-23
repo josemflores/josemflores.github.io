@@ -220,6 +220,47 @@
   background: var(--surface);
 }
 
+/* Inline engineering-notebook figures (SVG diagrams and benchmark charts). */
+.tech-figure {
+  margin: 1.75rem 0;
+  padding: 0.9rem 0.85rem 0.75rem;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--ink);
+}
+.tech-figure svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  min-width: 28rem;
+}
+.tech-figure figcaption {
+  margin-top: 0.65rem;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.02em;
+  line-height: 1.45;
+}
+.prose-site .tech-figure {
+  max-width: none;
+}
+.tech-figure .bar-accent {
+  fill: var(--accent);
+}
+.tech-figure .bar-ok {
+  fill: var(--ok);
+}
+.tech-figure .ink {
+  fill: currentColor;
+}
+.tech-figure .stroke-ink {
+  fill: none;
+  stroke: currentColor;
+}
+
 .prose-site table {
   font-size: 0.9em;
 }

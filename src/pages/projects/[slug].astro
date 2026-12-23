@@ -41,6 +41,8 @@ const metaRow = 'grid grid-cols-[7rem_1fr] gap-3 border-b border-line py-2.5 las
   <article class="pt-8 sm:pt-12">
     <nav aria-label="Breadcrumb" class="font-mono text-xs text-muted print:hidden">
       <ol class="flex items-center gap-2">
+        <li><a href="/" class="hover:text-accent">Home</a></li>
+        <li aria-hidden="true">/</li>
         <li><a href="/projects" class="hover:text-accent">Projects</a></li>
         <li aria-hidden="true">/</li>
         <li aria-current="page" class="text-accent">{partNo}</li>
@@ -235,6 +237,14 @@ const metaRow = 'grid grid-cols-[7rem_1fr] gap-3 border-b border-line py-2.5 las
         )
       }
     </nav>
+
+    <p class="mt-8 font-mono text-sm text-muted print:hidden">
+      <a href="/" class="text-accent hover:underline hover:underline-offset-4">← Home</a>
+      <span aria-hidden="true"> · </span>
+      <a href="/projects" class="text-accent hover:underline hover:underline-offset-4">All projects</a>
+      <span aria-hidden="true"> · </span>
+      <a href="/research" class="text-accent hover:underline hover:underline-offset-4">Research</a>
+    </p>
   </article>
 
   <Lightbox />

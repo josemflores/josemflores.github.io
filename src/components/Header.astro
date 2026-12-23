@@ -4,7 +4,8 @@ import ThemeToggle from './ThemeToggle.astro';
 import { NAV, SITE } from '../data/site';
 
 const path = Astro.url.pathname.replace(/\/$/, '') || '/';
-const isActive = (href: string) => path === href || path.startsWith(`${href}/`);
+const isActive = (href: string) =>
+  href === '/' ? path === '/' : path === href || path.startsWith(`${href}/`);
 ---
 
 <header
@@ -67,7 +68,6 @@ const isActive = (href: string) => path === href || path.startsWith(`${href}/`);
           aria-label="Mobile"
           class="absolute right-0 mt-2 w-56 overflow-hidden rounded-lg border border-line bg-surface shadow-xl shadow-black/10"
         >
-          <a href="/" class="block border-b border-line px-4 py-3 font-mono text-sm hover:bg-surface-2">Home</a>
           {
             NAV.map((item) => (
               <a

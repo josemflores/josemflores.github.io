@@ -50,10 +50,30 @@ const link =
             <EmailLink class={link} />
             <a href={SITE.github} class={link}>github</a>
             <a href={SITE.linkedin} class={link}>linkedin</a>
-            <a href="/resume.pdf" class={link}>resume</a>
+            <a href="/resume" class={link}>resume</a>
           </p>
+          <nav
+            aria-label="Site"
+            class="mt-3 flex flex-wrap justify-center gap-x-4 gap-y-1 text-[13px] text-neutral-800 sm:text-sm"
+          >
+            <a href="/projects" class={link}>projects</a>
+            <a href="/research" class={link}>research</a>
+            <a href="/about" class={link}>about</a>
+          </nav>
         </div>
       </div>
+
+      <nav
+        aria-label="Jump to section"
+        data-hole
+        class="absolute bottom-8 left-1/2 flex -translate-x-1/2 justify-center gap-x-2 whitespace-nowrap px-3 font-mono text-[11px] tracking-wide text-neutral-500 sm:bottom-9 sm:gap-x-3 sm:text-xs"
+      >
+        <a href="#about" class="transition-colors hover:text-neutral-900">about</a>
+        <span aria-hidden="true">·</span>
+        <a href="#projects" class="transition-colors hover:text-neutral-900">projects</a>
+        <span aria-hidden="true">·</span>
+        <a href="/research" class="transition-colors hover:text-neutral-900">research</a>
+      </nav>
 
       <a
         href="#about"
@@ -100,13 +120,15 @@ const link =
           class="mt-2 space-y-2 text-[13.5px] leading-snug sm:mt-3 sm:space-y-3 sm:text-[15px] sm:leading-relaxed lg:short:mt-2 lg:short:space-y-2 lg:short:text-[14px] lg:short:leading-snug"
         >
           <p>
-            I'm an Electrical Engineering junior at UT Arlington{' '}
+            I'm an Electrical Engineering junior at UT Arlington with a{' '}
+            <strong class="font-semibold text-neutral-900">4.00 GPA</strong>, a Materials Science &amp; Engineering
+            minor, and President's List,{' '}
             <strong class="font-semibold text-neutral-900">looking for a Summer 2027 internship</strong> in
             semiconductors, power electronics, or embedded systems.
           </p>
           <p>
-            I'm also an undergraduate researcher in Dr. Xiong Gong's research group at UTA, where I'm learning to fabricate and
-            test perovskite solar cells. I also work on organic solar cells and photodetectors.
+            I'm an undergraduate researcher in Dr. Xiong Gong's group at UTA: glovebox spin-coating of perovskite
+            films, J-V testing, and a group study of an integrated perovskite solar cell and supercapacitor.
           </p>
           <p>
             Outside the lab I design PCBs in KiCad, write Verilog for FPGAs, and program microcontrollers in C.
@@ -142,22 +164,28 @@ const link =
           {
             projects.map((p) => (
               <li>
-                {/* Each title links to the project's GitHub repo (add `github:` to its Markdown file). */}
-                {p.data.github ? (
+                <a
+                  href={`/projects/${p.id}`}
+                  class="font-mono text-[13.5px] font-semibold text-neutral-900 underline decoration-neutral-300 underline-offset-4 transition-colors hover:text-[#a8461a] hover:decoration-current sm:text-sm"
+                >
+                  {p.data.title}
+                </a>
+                {p.data.github && (
                   <a
                     href={p.data.github}
-                    class="font-mono text-[13.5px] font-semibold text-neutral-900 underline decoration-neutral-300 underline-offset-4 transition-colors hover:text-[#a8461a] hover:decoration-current sm:text-sm"
+                    class="ml-2 font-mono text-[11px] text-neutral-500 underline decoration-neutral-300 underline-offset-2 transition-colors hover:text-[#a8461a] hover:decoration-current"
                   >
-                    {p.data.title}
+                    github
                   </a>
-                ) : (
-                  <span class="font-mono text-[13.5px] font-semibold text-neutral-900 sm:text-sm">{p.data.title}</span>
                 )}
                 <p class="mt-0.5 text-[13px] leading-snug text-neutral-700">{p.data.summary}</p>
               </li>
             ))
           }
         </ul>
+        <p class="mt-4 font-mono text-[12px]">
+          <a href="/projects" class={link}>all projects →</a>
+        </p>
       </article>
     </section>
 
@@ -174,7 +202,12 @@ const link =
           <EmailLink class={contactLink} />
           <a href={SITE.github} class={contactLink}>github</a>
           <a href={SITE.linkedin} class={contactLink}>linkedin</a>
-          <a href="/resume.pdf" class={contactLink}>resume</a>
+          <a href="/resume" class={contactLink}>resume</a>
+        </p>
+        <p class="mt-4 flex flex-wrap justify-center gap-x-5 gap-y-1 text-sm">
+          <a href="/projects" class={contactLink}>projects</a>
+          <a href="/research" class={contactLink}>research</a>
+          <a href="/about" class={contactLink}>about</a>
         </p>
         <p class="mt-4 text-sm text-neutral-400">{SITE.location}</p>
       </div>
