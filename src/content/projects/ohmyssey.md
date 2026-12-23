@@ -23,6 +23,7 @@ specs:
   - { label: Stack, value: 'React · Phaser 3 · Vite · Gemini API · Vercel' }
   - { label: Topics, value: "Ohm's law through capacitors and inductors" }
   - { label: My role, value: 'Repository owner' }
+  - { label: Honor, value: 'HackUTA 2026, 5th place' }
 ---
 
 ## Overview

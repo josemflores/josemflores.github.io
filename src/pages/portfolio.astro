@@ -96,10 +96,11 @@ const h2 =
     <!-- Summary + stats -->
     <section class="mt-5 grid gap-4 sm:grid-cols-[1.5fr_1fr] print:grid-cols-[1.5fr_1fr]">
       <p class="text-[13px] leading-relaxed">
-        EE junior at UT Arlington (4.0 GPA, expected Fall 2028). I design analog circuits and PCBs in KiCad, write
-        synthesizable Verilog for FPGAs, and program ARM Cortex-M4 microcontrollers in C. I'm currently an undergraduate
-        researcher in the Gong Research Group (perovskite photovoltaics). Seeking internships in semiconductors, power
-        electronics, and embedded systems. {SITE.workAuth}.
+        EE junior at UT Arlington (4.00 GPA, Materials Science &amp; Engineering minor, expected Dec 2028). I design
+        analog circuits and PCBs in KiCad, write synthesizable Verilog for FPGAs, and program ARM Cortex-M4
+        microcontrollers in C. Undergraduate researcher in the Gong Research Group (perovskite photovoltaics) and with
+        ACM at UTA (Cortex-M4 bit-banding). Seeking internships in semiconductors, power electronics, and embedded
+        systems. {SITE.workAuth}.
       </p>
       <dl class="grid grid-cols-2 gap-px overflow-hidden rounded border border-[#cfc9ba] bg-[#cfc9ba]">
         {
@@ -117,13 +118,16 @@ const h2 =
     <section class="mt-6 break-inside-avoid">
       <h2 class={h2}><span class="text-accent">01</span> Education</h2>
       <div class="flex flex-wrap justify-between gap-x-4 text-[13px]">
-        <p><strong>{EDUCATION.school}</strong> — {EDUCATION.degree}</p>
+        <p>
+          <strong>{EDUCATION.school}</strong> — {EDUCATION.degree}; {EDUCATION.minor}
+        </p>
         <p class="font-mono text-[11px]">{EDUCATION.expected}</p>
       </div>
       <p class="mt-1 text-[12px]">
         GPA {EDUCATION.gpa} · {EDUCATION.honors.join(' · ')} · {EDUCATION.scholarships.join(' · ')}
       </p>
       <p class="mt-1 text-[12px] text-[#4b5055]">Coursework: {EDUCATION.coursework.join(', ')}</p>
+      <p class="mt-1 text-[12px] text-[#4b5055]">Spring 2027: {EDUCATION.upcoming.join(', ')}</p>
     </section>
 
     <!-- Projects -->
@@ -214,9 +218,10 @@ const h2 =
             <p class="font-mono text-[10.5px]">Aug 2026 – Present</p>
           </div>
           <p class="mt-0.5 leading-relaxed">
-            Perovskite photovoltaics, energy storage, and photodetectors. One of four undergraduates selected; training in
-            thin-film fabrication and characterization (doping, deposition, optical measurement). Developing an
-            independent study on 2D-material solar cells toward an undergraduate paper.
+            Perovskite photovoltaics, energy storage, and photodetectors. One of four undergraduates selected. Contribute
+            to a group study of an integrated perovskite solar cell and supercapacitor; author most of a 4-student
+            literature review on that integration. Spin-coat thin films in a glovebox and characterize devices by J-V
+            testing. Independent study on 2D-material solar cells toward an undergraduate paper.
           </p>
         </div>
         <div>
@@ -225,8 +230,9 @@ const h2 =
             <p class="font-mono text-[10.5px]">Aug 2025 – Present</p>
           </div>
           <p class="mt-0.5 leading-relaxed">
-            Bit-banding vs. read-modify-write on ARM Cortex-M4 (C, TM4C123GXL): benchmarking cycle cost, code size, and
-            atomicity under interrupt contention; leading poster development for UTA's STEMposium.
+            Bit-banding vs. read-modify-write on ARM Cortex-M4 (C, TM4C123GXL). Implemented the SRAM single-bit RMW
+            benchmark and collected SysTick cycle data on a 7-member team. Bit-banding: 0 failed updates vs. ~300 lost
+            per 1M for unprotected RMW; ~851 vs. ~16 cycles per 32-bit write. Presented at UTA STEMposium, May 2026.
           </p>
         </div>
       </div>

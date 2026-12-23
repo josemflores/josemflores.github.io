@@ -22,14 +22,34 @@ An autonomous sorting system built with AutonoBots UTA. A webcam watches the wor
 
 ## My Role
 
-<!-- TODO: Jose — specify what you personally built (vision pipeline, serial protocol, Arduino firmware, kinematics, calibration) vs. teammates. -->
-
-I'm working on the vision-to-motion pipeline: HSV contour detection, tuning the color thresholds for variable lighting, and the serial commands that drive the Arduino.
+I'm developing the OpenCV HSV contour-detection pipeline: classifying colored cubes from a webcam in real time, tuning color thresholds for variable lighting, and sending serial commands to the Arduino that drives the arm.
 
 ## Design
 
-<figure class="photo-placeholder"><span>Photo coming soon</span><figcaption>System diagram: webcam → OpenCV (Python) → serial → Arduino → servos.</figcaption></figure>
-<!-- TODO: Jose — add a system block diagram. -->
+<figure class="tech-figure">
+  <svg viewBox="0 0 740 180" role="img" aria-labelledby="arm-title arm-desc">
+    <title id="arm-title">Color-sorting arm pipeline</title>
+    <desc id="arm-desc">A webcam feeds OpenCV HSV contour detection on a PC, which sends serial commands to an Arduino driving a 5 degree of freedom arm.</desc>
+    <rect class="stroke-ink" x="16" y="56" width="110" height="56" rx="3" stroke-width="1.4"></rect>
+    <text class="ink" x="36" y="89" font-family="ui-monospace, monospace" font-size="13">Webcam</text>
+    <path class="stroke-ink" d="M126 84h28" stroke-width="1.4"></path>
+    <rect class="stroke-ink" x="154" y="40" width="180" height="88" rx="3" stroke-width="1.4"></rect>
+    <text class="ink" x="174" y="74" font-family="ui-monospace, monospace" font-size="13" font-weight="700">OpenCV · Python</text>
+    <text class="ink" x="174" y="96" font-family="ui-monospace, monospace" font-size="11">BGR → HSV masks</text>
+    <text class="ink" x="174" y="114" font-family="ui-monospace, monospace" font-size="11">contour classify</text>
+    <path class="stroke-ink" d="M334 84h28" stroke-width="1.4"></path>
+    <rect class="stroke-ink" x="362" y="56" width="110" height="56" rx="3" stroke-width="1.4"></rect>
+    <text class="ink" x="386" y="89" font-family="ui-monospace, monospace" font-size="13">Serial</text>
+    <path class="stroke-ink" d="M472 84h28" stroke-width="1.4"></path>
+    <rect class="stroke-ink" x="500" y="56" width="100" height="56" rx="3" stroke-width="1.4"></rect>
+    <text class="ink" x="518" y="89" font-family="ui-monospace, monospace" font-size="13">Arduino</text>
+    <path class="stroke-ink" d="M600 84h28" stroke-width="1.4"></path>
+    <rect class="stroke-ink" x="628" y="56" width="96" height="56" rx="3" stroke-width="1.4"></rect>
+    <text class="ink" x="646" y="89" font-family="ui-monospace, monospace" font-size="13">5-DOF</text>
+    <text class="ink" x="16" y="160" font-family="ui-monospace, monospace" font-size="11">Hue thresholds tuned for variable lighting; pick-and-place follows the classified color.</text>
+  </svg>
+  <figcaption>Webcam → OpenCV HSV contours → serial → Arduino → 5-DOF arm.</figcaption>
+</figure>
 
 **Detection.** Each frame is converted from BGR to HSV. Hue separates colors more reliably than RGB when brightness changes. Per-color HSV ranges produce binary masks, and contour detection on each mask finds a cube's position and size.
 
